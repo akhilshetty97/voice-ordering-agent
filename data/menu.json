@@ -1,0 +1,448 @@
+{
+  "restaurant": {
+    "name": "Forno Lupo",
+    "tagline": "Wood-fired pizza and pasta, howling hot since never.",
+    "greeting": "Thanks for calling Forno Lupo. I'm an automated assistant and this call is transcribed. What can I get you?",
+    "currency": "USD",
+    "tax_rate": 0.08,
+    "pickup_minutes": 20
+  },
+  "modifier_groups": {
+    "pizza_crust": {
+      "name": "Crust",
+      "required": true,
+      "min": 1,
+      "max": 1,
+      "default": "classic",
+      "options": [
+        { "id": "classic", "name": "Classic", "aliases": ["regular", "normal"], "price_cents": 0 },
+        { "id": "thin", "name": "Thin crust", "aliases": ["thin", "crispy"], "price_cents": 0 },
+        { "id": "gluten_free", "name": "Gluten-free crust", "aliases": ["gluten free", "GF"], "price_cents": 300 }
+      ]
+    },
+    "pizza_extras": {
+      "name": "Extra toppings",
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "options": [
+        { "id": "extra_cheese", "name": "Extra cheese", "aliases": ["more cheese", "double cheese"], "price_cents": 200 },
+        { "id": "pepperoni", "name": "Pepperoni", "aliases": ["pep"], "price_cents": 250 },
+        { "id": "mushrooms", "name": "Mushrooms", "aliases": ["shrooms"], "price_cents": 200 },
+        { "id": "red_onion", "name": "Red onion", "aliases": ["onions"], "price_cents": 150 },
+        { "id": "olives", "name": "Kalamata olives", "aliases": ["olives", "black olives"], "price_cents": 200 },
+        { "id": "jalapenos", "name": "Jalapeños", "aliases": ["jalapenos", "japs"], "price_cents": 150 },
+        { "id": "anchovies", "name": "Anchovies", "aliases": [], "price_cents": 250 },
+        { "id": "nduja", "name": "'Nduja", "aliases": ["en-doo-ya", "spicy spread"], "price_cents": 300 },
+        { "id": "hot_honey", "name": "Hot honey", "aliases": ["spicy honey"], "price_cents": 150 },
+        { "id": "burrata", "name": "Burrata", "aliases": [], "price_cents": 450 }
+      ]
+    },
+    "pasta_extras": {
+      "name": "Pasta add-ons",
+      "required": false,
+      "min": 0,
+      "max": 2,
+      "options": [
+        { "id": "add_chicken", "name": "Add grilled chicken", "aliases": ["chicken"], "price_cents": 450 },
+        { "id": "add_meatballs", "name": "Add meatballs", "aliases": ["meatballs"], "price_cents": 500 },
+        { "id": "gluten_free_pasta", "name": "Gluten-free pasta", "aliases": ["gluten free", "GF pasta"], "price_cents": 300 }
+      ]
+    },
+    "garlic_bread_extras": {
+      "name": "Garlic bread add-ons",
+      "required": false,
+      "min": 0,
+      "max": 1,
+      "options": [
+        { "id": "add_mozzarella", "name": "Add mozzarella", "aliases": ["with cheese", "cheesy"], "price_cents": 150 }
+      ]
+    }
+  },
+  "items": [
+    {
+      "id": "pz_margherita",
+      "name": "Margherita",
+      "aliases": ["marg", "margarita", "plain cheese"],
+      "category": "pizza",
+      "description": "San Marzano tomato, fior di latte, basil, olive oil.",
+      "sizes": [
+        { "id": "small", "name": "Small 10\"", "price_cents": 1199 },
+        { "id": "medium", "name": "Medium 12\"", "price_cents": 1499 },
+        { "id": "large", "name": "Large 14\"", "price_cents": 1799 }
+      ],
+      "modifier_groups": ["pizza_crust", "pizza_extras"],
+      "removable": ["basil", "olive oil"],
+      "allergens": ["gluten", "dairy"],
+      "available": true
+    },
+    {
+      "id": "pz_pepperoni",
+      "name": "Pepperoni",
+      "aliases": ["pep", "roni", "pepperoni pizza"],
+      "category": "pizza",
+      "description": "Tomato, mozzarella, cup-and-char pepperoni.",
+      "sizes": [
+        { "id": "small", "name": "Small 10\"", "price_cents": 1299 },
+        { "id": "medium", "name": "Medium 12\"", "price_cents": 1599 },
+        { "id": "large", "name": "Large 14\"", "price_cents": 1899 }
+      ],
+      "modifier_groups": ["pizza_crust", "pizza_extras"],
+      "removable": [],
+      "allergens": ["gluten", "dairy"],
+      "available": true
+    },
+    {
+      "id": "pz_quattro_formaggi",
+      "name": "Quattro Formaggi",
+      "aliases": ["four cheese", "quattro"],
+      "category": "pizza",
+      "description": "White base, mozzarella, gorgonzola, fontina, parmigiano.",
+      "sizes": [
+        { "id": "small", "name": "Small 10\"", "price_cents": 1399 },
+        { "id": "medium", "name": "Medium 12\"", "price_cents": 1699 },
+        { "id": "large", "name": "Large 14\"", "price_cents": 1999 }
+      ],
+      "modifier_groups": ["pizza_crust", "pizza_extras"],
+      "removable": ["gorgonzola"],
+      "allergens": ["gluten", "dairy"],
+      "available": true
+    },
+    {
+      "id": "pz_diavola",
+      "name": "Diavola",
+      "aliases": ["devil", "spicy salami"],
+      "category": "pizza",
+      "description": "Tomato, mozzarella, spicy salami, Calabrian chili.",
+      "sizes": [
+        { "id": "small", "name": "Small 10\"", "price_cents": 1399 },
+        { "id": "medium", "name": "Medium 12\"", "price_cents": 1699 },
+        { "id": "large", "name": "Large 14\"", "price_cents": 1999 }
+      ],
+      "modifier_groups": ["pizza_crust", "pizza_extras"],
+      "removable": ["chili"],
+      "allergens": ["gluten", "dairy"],
+      "available": true
+    },
+    {
+      "id": "pz_funghi",
+      "name": "Funghi",
+      "aliases": ["mushroom pizza", "fungi"],
+      "category": "pizza",
+      "description": "Roasted mushrooms, mozzarella, thyme, garlic oil.",
+      "sizes": [
+        { "id": "small", "name": "Small 10\"", "price_cents": 1299 },
+        { "id": "medium", "name": "Medium 12\"", "price_cents": 1599 },
+        { "id": "large", "name": "Large 14\"", "price_cents": 1899 }
+      ],
+      "modifier_groups": ["pizza_crust", "pizza_extras"],
+      "removable": ["thyme", "garlic oil"],
+      "allergens": ["gluten", "dairy"],
+      "available": true
+    },
+    {
+      "id": "pz_capricciosa",
+      "name": "Capricciosa",
+      "aliases": ["capri", "the works"],
+      "category": "pizza",
+      "description": "Tomato, mozzarella, ham, artichoke, mushrooms, olives.",
+      "sizes": [
+        { "id": "small", "name": "Small 10\"", "price_cents": 1499 },
+        { "id": "medium", "name": "Medium 12\"", "price_cents": 1799 },
+        { "id": "large", "name": "Large 14\"", "price_cents": 2099 }
+      ],
+      "modifier_groups": ["pizza_crust", "pizza_extras"],
+      "removable": ["ham", "artichoke", "mushrooms", "olives"],
+      "allergens": ["gluten", "dairy"],
+      "available": true
+    },
+    {
+      "id": "pz_nduja_hot_honey",
+      "name": "'Nduja and Hot Honey",
+      "aliases": ["nduja", "hot honey pizza", "en-doo-ya"],
+      "category": "pizza",
+      "description": "Tomato, mozzarella, spicy 'nduja, hot honey drizzle.",
+      "sizes": [
+        { "id": "small", "name": "Small 10\"", "price_cents": 1499 },
+        { "id": "medium", "name": "Medium 12\"", "price_cents": 1799 },
+        { "id": "large", "name": "Large 14\"", "price_cents": 2099 }
+      ],
+      "modifier_groups": ["pizza_crust", "pizza_extras"],
+      "removable": ["hot honey"],
+      "allergens": ["gluten", "dairy"],
+      "available": true
+    },
+    {
+      "id": "pz_pesto_burrata",
+      "name": "Pesto Burrata",
+      "aliases": ["pesto pizza", "green pizza"],
+      "category": "pizza",
+      "description": "Basil pesto base, cherry tomatoes, whole burrata added after the bake.",
+      "sizes": [
+        { "id": "small", "name": "Small 10\"", "price_cents": 1599 },
+        { "id": "medium", "name": "Medium 12\"", "price_cents": 1899 },
+        { "id": "large", "name": "Large 14\"", "price_cents": 2199 }
+      ],
+      "modifier_groups": ["pizza_crust", "pizza_extras"],
+      "removable": ["cherry tomatoes"],
+      "allergens": ["gluten", "dairy", "tree_nuts"],
+      "available": true
+    },
+    {
+      "id": "pz_tana_del_lupo",
+      "name": "Tana del Lupo",
+      "aliases": ["wolf's den", "house special", "meat lovers"],
+      "category": "pizza",
+      "description": "House special: tomato, mozzarella, pepperoni, fennel sausage, pancetta, red onion.",
+      "sizes": [
+        { "id": "small", "name": "Small 10\"", "price_cents": 1599 },
+        { "id": "medium", "name": "Medium 12\"", "price_cents": 1899 },
+        { "id": "large", "name": "Large 14\"", "price_cents": 2299 }
+      ],
+      "modifier_groups": ["pizza_crust", "pizza_extras"],
+      "removable": ["red onion", "pancetta"],
+      "allergens": ["gluten", "dairy"],
+      "available": true
+    },
+    {
+      "id": "pz_tartufo",
+      "name": "Tartufo",
+      "aliases": ["truffle pizza", "truffle"],
+      "category": "pizza",
+      "description": "Seasonal: white base, wild mushrooms, black truffle, fontina.",
+      "sizes": [
+        { "id": "medium", "name": "Medium 12\"", "price_cents": 2299 },
+        { "id": "large", "name": "Large 14\"", "price_cents": 2699 }
+      ],
+      "modifier_groups": ["pizza_crust"],
+      "removable": [],
+      "allergens": ["gluten", "dairy"],
+      "available": false
+    },
+    {
+      "id": "pa_gnocchi_sorrentina",
+      "name": "Gnocchi alla Sorrentina",
+      "aliases": ["gnocchi", "nyoki", "potato dumplings"],
+      "category": "pasta",
+      "description": "Potato gnocchi baked in tomato sauce with mozzarella and basil.",
+      "sizes": [
+        { "id": "regular", "name": "Regular", "price_cents": 1599 },
+        { "id": "large", "name": "Large", "price_cents": 1999 }
+      ],
+      "modifier_groups": ["pasta_extras"],
+      "removable": ["basil"],
+      "allergens": ["gluten", "dairy", "egg"],
+      "available": true
+    },
+    {
+      "id": "pa_penne_arrabbiata",
+      "name": "Penne all'Arrabbiata",
+      "aliases": ["arrabbiata", "arrabiata", "spicy penne"],
+      "category": "pasta",
+      "description": "Penne in a garlic and chili tomato sauce. Vegan as served.",
+      "sizes": [
+        { "id": "regular", "name": "Regular", "price_cents": 1399 },
+        { "id": "large", "name": "Large", "price_cents": 1799 }
+      ],
+      "modifier_groups": ["pasta_extras"],
+      "removable": ["chili"],
+      "allergens": ["gluten"],
+      "available": true
+    },
+    {
+      "id": "pa_carbonara",
+      "name": "Spaghetti Carbonara",
+      "aliases": ["carbonara", "carbo"],
+      "category": "pasta",
+      "description": "Guanciale, egg yolk, pecorino, black pepper. No cream.",
+      "sizes": [
+        { "id": "regular", "name": "Regular", "price_cents": 1699 },
+        { "id": "large", "name": "Large", "price_cents": 2099 }
+      ],
+      "modifier_groups": ["pasta_extras"],
+      "removable": [],
+      "allergens": ["gluten", "dairy", "egg"],
+      "available": true
+    },
+    {
+      "id": "pa_tagliatelle_bolognese",
+      "name": "Tagliatelle Bolognese",
+      "aliases": ["bolognese", "spag bol", "meat sauce"],
+      "category": "pasta",
+      "description": "Fresh egg tagliatelle with slow-cooked beef and pork ragù.",
+      "sizes": [
+        { "id": "regular", "name": "Regular", "price_cents": 1799 },
+        { "id": "large", "name": "Large", "price_cents": 2199 }
+      ],
+      "modifier_groups": ["pasta_extras"],
+      "removable": ["parmesan"],
+      "allergens": ["gluten", "dairy", "egg"],
+      "available": true
+    },
+    {
+      "id": "pa_cacio_e_pepe",
+      "name": "Cacio e Pepe",
+      "aliases": ["catcho e pepe", "cheese and pepper pasta"],
+      "category": "pasta",
+      "description": "Tonnarelli, pecorino romano, toasted black pepper.",
+      "sizes": [
+        { "id": "regular", "name": "Regular", "price_cents": 1499 },
+        { "id": "large", "name": "Large", "price_cents": 1899 }
+      ],
+      "modifier_groups": ["pasta_extras"],
+      "removable": [],
+      "allergens": ["gluten", "dairy", "egg"],
+      "available": true
+    },
+    {
+      "id": "st_garlic_bread",
+      "name": "Garlic Bread",
+      "aliases": ["garlic knots", "garlic toast"],
+      "category": "starter",
+      "description": "Wood-fired flatbread with garlic butter and parsley.",
+      "sizes": [{ "id": "regular", "name": "Regular", "price_cents": 699 }],
+      "modifier_groups": ["garlic_bread_extras"],
+      "removable": ["parsley"],
+      "allergens": ["gluten", "dairy"],
+      "available": true
+    },
+    {
+      "id": "st_bruschetta",
+      "name": "Bruschetta",
+      "aliases": ["brusketta", "brushetta", "tomato toast"],
+      "category": "starter",
+      "description": "Grilled bread, marinated tomatoes, garlic, basil. Three pieces.",
+      "sizes": [{ "id": "regular", "name": "Regular", "price_cents": 899 }],
+      "modifier_groups": [],
+      "removable": ["garlic", "basil"],
+      "allergens": ["gluten"],
+      "available": true
+    },
+    {
+      "id": "st_burrata",
+      "name": "Burrata and Heirloom Tomatoes",
+      "aliases": ["burrata", "burrata salad"],
+      "category": "starter",
+      "description": "Whole burrata, heirloom tomatoes, basil, olive oil, sourdough.",
+      "sizes": [{ "id": "regular", "name": "Regular", "price_cents": 1399 }],
+      "modifier_groups": [],
+      "removable": ["sourdough"],
+      "allergens": ["gluten", "dairy"],
+      "available": true
+    },
+    {
+      "id": "st_arancini",
+      "name": "Arancini",
+      "aliases": ["rice balls", "arancine"],
+      "category": "starter",
+      "description": "Fried risotto balls with mozzarella and peas, with marinara. Three pieces.",
+      "sizes": [{ "id": "regular", "name": "Regular", "price_cents": 999 }],
+      "modifier_groups": [],
+      "removable": [],
+      "allergens": ["gluten", "dairy", "egg"],
+      "available": true
+    },
+    {
+      "id": "st_caesar",
+      "name": "Caesar Salad",
+      "aliases": ["caesar", "seizer salad"],
+      "category": "starter",
+      "description": "Romaine, parmigiano, croutons, anchovy dressing.",
+      "sizes": [
+        { "id": "regular", "name": "Regular", "price_cents": 1099 },
+        { "id": "large", "name": "Large", "price_cents": 1399 }
+      ],
+      "modifier_groups": [],
+      "removable": ["croutons", "anchovy"],
+      "allergens": ["gluten", "dairy", "egg", "fish"],
+      "available": true
+    },
+    {
+      "id": "ds_tiramisu",
+      "name": "Tiramisu",
+      "aliases": ["tiramisù", "tira misu"],
+      "category": "dessert",
+      "description": "Espresso-soaked ladyfingers, mascarpone, cocoa.",
+      "sizes": [{ "id": "regular", "name": "Regular", "price_cents": 899 }],
+      "modifier_groups": [],
+      "removable": [],
+      "allergens": ["gluten", "dairy", "egg"],
+      "available": true
+    },
+    {
+      "id": "ds_cannoli",
+      "name": "Pistachio Cannoli",
+      "aliases": ["cannoli", "canoli", "cannolo"],
+      "category": "dessert",
+      "description": "Crisp shells filled with ricotta and crushed pistachio. Two pieces.",
+      "sizes": [{ "id": "regular", "name": "Regular", "price_cents": 799 }],
+      "modifier_groups": [],
+      "removable": [],
+      "allergens": ["gluten", "dairy", "tree_nuts"],
+      "available": true
+    },
+    {
+      "id": "ds_affogato",
+      "name": "Affogato",
+      "aliases": ["afogato", "ice cream with espresso"],
+      "category": "dessert",
+      "description": "Vanilla gelato drowned in a shot of espresso.",
+      "sizes": [{ "id": "regular", "name": "Regular", "price_cents": 699 }],
+      "modifier_groups": [],
+      "removable": [],
+      "allergens": ["dairy", "egg"],
+      "available": true
+    },
+    {
+      "id": "dr_coke",
+      "name": "Coke",
+      "aliases": ["coca cola", "cola"],
+      "category": "drink",
+      "description": "12 oz can.",
+      "sizes": [{ "id": "can", "name": "Can", "price_cents": 299 }],
+      "modifier_groups": [],
+      "removable": [],
+      "allergens": [],
+      "available": true
+    },
+    {
+      "id": "dr_diet_coke",
+      "name": "Diet Coke",
+      "aliases": ["diet cola", "coke zero"],
+      "category": "drink",
+      "description": "12 oz can.",
+      "sizes": [{ "id": "can", "name": "Can", "price_cents": 299 }],
+      "modifier_groups": [],
+      "removable": [],
+      "allergens": [],
+      "available": true
+    },
+    {
+      "id": "dr_sparkling_water",
+      "name": "Sparkling Water",
+      "aliases": ["fizzy water", "soda water", "pellegrino"],
+      "category": "drink",
+      "description": "500 ml bottle.",
+      "sizes": [{ "id": "bottle", "name": "Bottle", "price_cents": 349 }],
+      "modifier_groups": [],
+      "removable": [],
+      "allergens": [],
+      "available": true
+    },
+    {
+      "id": "dr_lemonade",
+      "name": "Blood Orange Lemonade",
+      "aliases": ["lemonade", "orange lemonade"],
+      "category": "drink",
+      "description": "House-made with blood orange and lemon.",
+      "sizes": [
+        { "id": "regular", "name": "Regular", "price_cents": 399 },
+        { "id": "large", "name": "Large", "price_cents": 549 }
+      ],
+      "modifier_groups": [],
+      "removable": [],
+      "allergens": [],
+      "available": true
+    }
+  ]
+}
