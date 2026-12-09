@@ -5,8 +5,11 @@ description = "A voice agent that takes pizza orders for Forno Lupo, a fictional
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "deepgram-sdk>=7.22.0",
     "google-genai>=3.7.0",
-    "livekit-agents[google]~=1.8",
+    "livekit>=1.2.1",
+    "livekit-agents[deepgram,google,silero,turn-detector]~=1.9",
+    "livekit-plugins-noise-cancellation>=0.3.3",
     "pydantic>=2.14.4",
     "pytest-asyncio>=1.5.0",
     "python-dotenv>=1.2.4",

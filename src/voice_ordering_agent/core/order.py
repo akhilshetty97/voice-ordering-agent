@@ -38,6 +38,7 @@ class Order(BaseModel):
     flags: list[StaffFlag] = []
     customer_name: str | None = None
     callback_number: str | None = None
+    next_line_number: int = 1  # only goes up, so a removed line's id is never reused
 
     @computed_field
     @property

@@ -13,7 +13,10 @@ async def main() -> None:
     order = Order()
     async with make_llm() as llm, AgentSession(llm=llm) as session:
         await session.start(OrderAgent(Menu.load(), order))
-        while (message := input("\nYou: ").strip()) not in {"quit", "exit"}:
+        while True:
+            message = input("\nYou: ").strip()
+            if message in {"quit", "exit"}:
+                break
             result = await session.run(user_input=message)
             for event in result.events:
                 item = event.item
