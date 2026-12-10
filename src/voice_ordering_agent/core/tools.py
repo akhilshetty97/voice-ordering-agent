@@ -1,6 +1,8 @@
 """Order tools the LLM calls. Each one checks its input against the menu before
 changing the order, and returns a sentence the agent can say."""
 
+from decimal import ROUND_HALF_UP, Decimal
+
 from pydantic import ValidationError
 
 from voice_ordering_agent.core.menu import Menu
@@ -86,7 +88,7 @@ def remove_item(menu: Menu, order: Order, line_id: str) -> str:
 
 
 def get_order(menu: Menu, order: Order, readback: bool = False) -> str:
-    """The current order as text: every line with its id, then flags and the total.
+    """The current order as text: every line with its id, then flags, subtotal, tax and total.
 
     With readback=True the order is marked as read back, which submit_order requires.
     Any later change marks it as draft again."""
@@ -109,11 +111,15 @@ def get_order(menu: Menu, order: Order, readback: bool = False) -> str:
         extra = f", {', '.join(details)}" if details else ""
         rows.append(
             f"{line.id}: {line.quantity} x {name} ({line.size_id}){extra}"
-            f" - {format_money(line.line_total_cents)}"
+            f", {format_money(line.line_total_cents)}"
         )
     for flag in order.flags:
         rows.append(f"Flag for staff ({flag.reason}): {flag.note}")
-    rows.append(f"Total: {format_money(order.total_cents)}")
+    tax_cents = sales_tax_cents(menu, order.total_cents)
+    tax_percent = f"{menu.restaurant.tax_rate * 100:g}%"
+    rows.append(f"Subtotal: {format_money(order.total_cents)}")
+    rows.append(f"Tax ({tax_percent}): {format_money(tax_cents)}")
+    rows.append(f"Total with tax: {format_money(order.total_cents + tax_cents)}")
     if readback and order.status == "draft":
         order.status = "read_back"
         rows.append("Read every line and the total to the customer and ask them to confirm.")
@@ -141,8 +147,10 @@ def submit_order(menu: Menu, order: Order, customer_name: str, callback_number: 
     order.customer_name = name
     order.callback_number = digits
     order.status = "submitted"
+    total_cents = order.total_cents + sales_tax_cents(menu, order.total_cents)
     return (
         f"Order {short_order_number(order)} is submitted for {name}. "
+        f"The total is {format_money(total_cents)} with tax. "
         f"It will be ready for pickup in {menu.restaurant.pickup_minutes} minutes."
     )
 
@@ -267,6 +275,13 @@ def describe_order_line(menu: Menu, line: OrderLine) -> str:
 def short_order_number(order: Order) -> str:
     """A short code that's easy to say on the phone."""
     return order.id[:6].upper()
+
+
+def sales_tax_cents(menu: Menu, subtotal_cents: int) -> int:
+    """Sales tax on a subtotal, rounded to the nearest cent (half a cent rounds up).
+    Decimal avoids float errors like 0.1 * 5 = 0.5000000000000001."""
+    tax = Decimal(subtotal_cents) * Decimal(str(menu.restaurant.tax_rate))
+    return int(tax.quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
 def format_money(cents: int) -> str:

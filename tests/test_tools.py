@@ -8,6 +8,7 @@ from voice_ordering_agent.core.tools import (
     get_item_details,
     get_order,
     remove_item,
+    sales_tax_cents,
     submit_order,
     update_item,
 )
@@ -145,11 +146,19 @@ def test_get_order_lists_lines_flags_and_total(menu, order):
     add_item(menu, order, "dr_coke", "can")
     flag_for_staff(order, "allergy", "Check the crust is nut-free")
     assert get_order(menu, order).splitlines() == [
-        "L1: 2 x Margherita (medium), Thin crust, no basil, note: well done - $29.98",
-        "L2: 1 x Coke (can) - $2.99",
+        "L1: 2 x Margherita (medium), Thin crust, no basil, note: well done, $29.98",
+        "L2: 1 x Coke (can), $2.99",
         "Flag for staff (allergy): Check the crust is nut-free",
-        "Total: $32.97",
+        "Subtotal: $32.97",
+        "Tax (8%): $2.64",
+        "Total with tax: $35.61",
     ]
+
+
+def test_tax_rounds_half_a_cent_up(menu, order):
+    menu.restaurant.tax_rate = 0.1
+    assert sales_tax_cents(menu, 5) == 1  # 0.5 cents
+    assert sales_tax_cents(menu, 4) == 0  # 0.4 cents
 
 
 def test_get_order_does_not_change_the_order(menu, order):
@@ -252,6 +261,7 @@ def test_submit_after_readback(menu, order):
     assert order.status == "submitted"
     assert (order.customer_name, order.callback_number) == ("Akhil", "5550101234")
     assert "20 minutes" in result
+    assert "$3.23 with tax" in result  # $2.99 + 8% tax
 
 
 def test_submit_without_readback_is_rejected(menu, order):

@@ -2,7 +2,7 @@
   "restaurant": {
     "name": "Forno Lupo",
     "tagline": "Wood-fired pizza and pasta, howling hot since never.",
-    "greeting": "Thanks for calling Forno Lupo. I'm an automated assistant and this call is transcribed. What can I get you?",
+    "greeting": "Thanks for calling Forno Lupo. What can I get you?",
     "currency": "USD",
     "tax_rate": 0.08,
     "pickup_minutes": 20
