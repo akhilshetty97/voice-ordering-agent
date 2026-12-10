@@ -1,0 +1,30 @@
+# Only the agent is deployed: no tests, docs, web pages or local data.
+tests/
+evals/
+docs/
+web/
+backend/
+calls/
+
+# Python artifacts and environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+
+# Caches
+.pytest_cache/
+.ruff_cache/
+
+# Secrets: LiveKit Cloud injects them at runtime
+.env
+.env.*
+
+# VCS, editor, OS, coding agents
+.git
+.github/
+.DS_Store
+.claude/
+CLAUDE.md

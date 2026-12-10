@@ -1,9 +1,14 @@
+<<<<<<< Updated upstream
+from typing import Literal
+=======
 import asyncio
 import json
 import logging
+from collections.abc import Coroutine
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
+>>>>>>> Stashed changes
 
 from dotenv import load_dotenv
 from livekit.agents import (
@@ -34,6 +39,8 @@ load_dotenv()
 LLM_MODEL = "gemini-3.5-flash-lite"
 DEEPGRAM_STT_MODEL = "nova-3"
 DEEPGRAM_TTSv2_MODEL = "flux-hannah-en"
+<<<<<<< Updated upstream
+=======
 CALLS_DIR = Path(__file__).parents[3] / "calls"
 
 # PRD: after 8 s of silence prompt once; after 10 more, end the call.
@@ -42,7 +49,22 @@ SILENCE_HANG_UP_SECONDS = 10.0
 SILENCE_PROMPT = "Are you still there?"
 SILENCE_GOODBYE = "I haven't heard anything, so I'll end the call. Please call back anytime."
 
+# Cap call length to protect usage: warn at 4 minutes, end at 5.
+CALL_WARNING_SECONDS = 240.0
+CALL_LIMIT_SECONDS = 300.0
+CALL_WARNING = (
+    "Just so you know, we have about a minute left on this call. Let's finalize your order."
+)
+CALL_LIMIT_GOODBYE = (
+    "We've reached the time limit for this call. Please call back if you need anything else."
+)
+
+LLM_FAILURE_GOODBYE = (
+    "Sorry, I'm having trouble on my end right now. Please call back in a few minutes."
+)
+
 logger = logging.getLogger("voice_ordering_agent")
+>>>>>>> Stashed changes
 
 
 def make_llm() -> google.LLM:
@@ -195,6 +217,10 @@ server = AgentServer()
 @server.rtc_session()
 async def entrypoint(ctx: JobContext) -> None:
     """LiveKit calls this once per call. Everything per-call is created here."""
+<<<<<<< Updated upstream
+    session = AgentSession(llm=make_llm(), tts=make_tts(), stt=make_stt(), vad=make_vad())
+    await session.start(agent=OrderAgent(Menu.load(), Order()), room=ctx.room)
+=======
     menu = Menu.load()
     order = Order()
     session = AgentSession(
@@ -206,36 +232,65 @@ async def entrypoint(ctx: JobContext) -> None:
     )
 
     errors: list[str] = []
+    # Keep references to background tasks, or asyncio may garbage-collect them mid-run.
+    background_tasks: set[asyncio.Task[None]] = set()
+    call_is_ending = False
+
+    def run_in_background(coroutine: Coroutine[Any, Any, None]) -> None:
+        task = asyncio.create_task(coroutine)
+        background_tasks.add(task)
+        task.add_done_callback(background_tasks.discard)
+
+    async def end_call_once(goodbye: str, reason: str) -> None:
+        # Silence, an LLM failure and the time limit can each end the call.
+        # Only the first one says goodbye; the others do nothing.
+        nonlocal call_is_ending
+        if call_is_ending:
+            return
+        call_is_ending = True
+        await say_goodbye_and_end_call(session, goodbye, reason)
 
     def on_error(event: ErrorEvent) -> None:
         errors.append(f"{event.source}: {event.error}")
+        if event.error.recoverable:
+            return  # LiveKit retries by itself
+        if not isinstance(event.source, llm.LLM):
+            return  # e.g. TTS failed: we can't speak a goodbye, so let the session close
+        # Keep the session open long enough to apologise, then end the call ourselves.
+        event.error.recoverable = True
+        run_in_background(end_call_once(LLM_FAILURE_GOODBYE, reason="llm_failure"))
 
     async def save_call() -> None:
         path = save_call_record(session.history, order, errors)
         logger.info("call record saved to %s", path)
 
-    # Keep references to background tasks, or asyncio may garbage-collect them mid-run.
-    background_tasks: set[asyncio.Task[None]] = set()
-
     def on_user_state_changed(event: UserStateChangedEvent) -> None:
         # "away" fires once per silent stretch: when caller and agent have both been quiet
         # for user_away_timeout. It fires again only after the caller has spoken.
-        if event.new_state == "away":
+        if event.new_state == "away" and not call_is_ending:
             prompt = session.say(SILENCE_PROMPT)
-            task = asyncio.create_task(end_call_if_still_away(prompt))
-            background_tasks.add(task)
-            task.add_done_callback(background_tasks.discard)
+            run_in_background(end_call_if_still_away(prompt))
 
     async def end_call_if_still_away(prompt: SpeechHandle) -> None:
         await prompt  # wait until "Are you still there?" has finished playing
         await asyncio.sleep(SILENCE_HANG_UP_SECONDS)
         if session.user_state == "away":  # the caller didn't speak during the wait
-            await say_goodbye_and_end_call(session, SILENCE_GOODBYE, reason="silence")
+            await end_call_once(SILENCE_GOODBYE, reason="silence")
+
+    async def enforce_call_limit() -> None:
+        await asyncio.sleep(CALL_WARNING_SECONDS)
+        if not call_is_ending:
+            # Queued after anything the agent is saying; it is added to the history,
+            # so the LLM knows time is short.
+            session.say(CALL_WARNING, allow_interruptions=False)
+        await asyncio.sleep(CALL_LIMIT_SECONDS - CALL_WARNING_SECONDS)
+        await end_call_once(CALL_LIMIT_GOODBYE, reason="time_limit")
 
     session.on("error", on_error)
     session.on("user_state_changed", on_user_state_changed)
     ctx.add_shutdown_callback(save_call)
     await session.start(agent=OrderAgent(menu, order), room=ctx.room)
+    run_in_background(enforce_call_limit())  # the clock starts when the call does
     session.say(
         menu.restaurant.greeting,
         allow_interruptions=False,
@@ -268,6 +323,7 @@ def save_call_record(history: llm.ChatContext, order: Order, errors: list[str]) 
     }
     path.write_text(json.dumps(record, indent=2))
     return path
+>>>>>>> Stashed changes
 
 
 if __name__ == "__main__":
