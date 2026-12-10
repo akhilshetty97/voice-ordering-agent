@@ -272,11 +272,14 @@ def describe_order_line(menu: Menu, line: OrderLine) -> str:
     return f"{line.quantity} x {name} ({line.size_id})"
 
 
-def goodbye_message(menu: Menu, order: Order) -> str:
+def goodbye_message(menu: Menu, order: Order, order_number_heard: bool) -> str:
     """The last thing the caller hears. Built from the order, not by the LLM, so it can't
-    come out empty, and a submitted order is always confirmed."""
+    come out empty, and a submitted order is always confirmed once.
+
+    order_number_heard: the agent already said the order number, so don't repeat it.
+    """
     thanks = f"Thanks for calling {menu.restaurant.name}. Goodbye!"
-    if order.status == "submitted":
+    if order.status == "submitted" and not order_number_heard:
         return (
             f"Your order number is {short_order_number(order)}, and it will be ready for "
             f"pickup in {menu.restaurant.pickup_minutes} minutes. {thanks}"

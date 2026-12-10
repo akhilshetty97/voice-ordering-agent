@@ -186,8 +186,9 @@ class OrderAgent(Agent):
         person; or the customer says goodbye. Never call it in the middle of an order, or in
         the same turn as submit_order.
         """
+        heard = order_number_heard(context.session, self.order)
         goodbye = context.session.say(
-            tools.goodbye_message(self.menu, self.order), allow_interruptions=False
+            tools.goodbye_message(self.menu, self.order, heard), allow_interruptions=False
         )
         goodbye.add_done_callback(lambda _: hang_up(context.session, reason="end_call"))
 
@@ -253,7 +254,7 @@ async def entrypoint(ctx: JobContext) -> None:
         # If the order already went in, confirm it instead of asking them to call back.
         event.error.recoverable = True
         if order.status == "submitted":
-            goodbye = tools.goodbye_message(menu, order)
+            goodbye = tools.goodbye_message(menu, order, order_number_heard(session, order))
         else:
             goodbye = LLM_FAILURE_GOODBYE
         run_in_background(end_call_once(goodbye, reason="llm_failure"))
@@ -300,6 +301,16 @@ async def say_goodbye_and_end_call(session: AgentSession, goodbye: str, reason: 
     Gemini ends calls with the end_call tool instead, which follows the same steps."""
     await session.say(goodbye, allow_interruptions=False)  # wait until it has been heard
     hang_up(session, reason)
+
+
+def order_number_heard(session: AgentSession, order: Order) -> bool:
+    """Whether the agent has already said the order number. A reply the caller cut off is
+    saved only up to where it stopped, so a number they didn't hear doesn't count."""
+    number = tools.short_order_number(order)
+    return any(
+        item.type == "message" and item.role == "assistant" and number in (item.text_content or "")
+        for item in session.history.items
+    )
 
 
 def hang_up(session: AgentSession, reason: str) -> None:

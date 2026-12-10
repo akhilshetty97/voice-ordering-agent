@@ -318,15 +318,24 @@ def test_goodbye_confirms_a_submitted_order(menu, order):
     add_item(menu, order, "dr_coke", "can")
     get_order(menu, order, readback=True)
     submit_order(menu, order, "Akhil", "5550101234")
-    goodbye = goodbye_message(menu, order)
+    goodbye = goodbye_message(menu, order, order_number_heard=False)
     assert short_order_number(order) in goodbye
     assert "20 minutes" in goodbye
 
 
+def test_goodbye_does_not_repeat_an_order_number_already_said(menu, order):
+    add_item(menu, order, "dr_coke", "can")
+    get_order(menu, order, readback=True)
+    submit_order(menu, order, "Akhil", "5550101234")
+    goodbye = goodbye_message(menu, order, order_number_heard=True)
+    assert goodbye == "Thanks for calling Forno Lupo. Goodbye!"
+
+
 def test_goodbye_promises_a_callback_when_one_was_flagged(menu, order):
     flag_for_staff(order, "callback", "Sam, 4155550123, wants a person")
-    assert "call you back" in goodbye_message(menu, order)
+    assert "call you back" in goodbye_message(menu, order, order_number_heard=False)
 
 
 def test_goodbye_without_an_order(menu, order):
-    assert goodbye_message(menu, order) == "Thanks for calling Forno Lupo. Goodbye!"
+    goodbye = goodbye_message(menu, order, order_number_heard=False)
+    assert goodbye == "Thanks for calling Forno Lupo. Goodbye!"
