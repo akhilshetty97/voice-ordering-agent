@@ -14,3 +14,6 @@ wheels/
 .DS_Store
 .ruff_cache/
 .pytest_cache/
+
+# Call records: transcripts with customer names and phone numbers
+calls/

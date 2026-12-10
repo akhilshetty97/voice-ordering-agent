@@ -1,3 +1,8 @@
+import asyncio
+import json
+import logging
+from datetime import datetime
+from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
@@ -5,13 +10,19 @@ from livekit.agents import (
     Agent,
     AgentServer,
     AgentSession,
+    ErrorEvent,
     JobContext,
     RunContext,
+    UserStateChangedEvent,
     cli,
     function_tool,
+    get_job_context,
+    llm,
     vad,
 )
-from livekit.plugins import google, deepgram, silero
+from livekit.agents.beta.tools import EndCallTool
+from livekit.agents.voice.speech_handle import SpeechHandle
+from livekit.plugins import deepgram, google, silero
 
 from voice_ordering_agent.agent.prompts import build_system_prompt
 from voice_ordering_agent.core import tools
@@ -23,23 +34,46 @@ load_dotenv()
 LLM_MODEL = "gemini-3.5-flash-lite"
 DEEPGRAM_STT_MODEL = "nova-3"
 DEEPGRAM_TTSv2_MODEL = "flux-hannah-en"
+CALLS_DIR = Path(__file__).parents[3] / "calls"
+
+# PRD: after 8 s of silence prompt once; after 10 more, end the call.
+SILENCE_PROMPT_SECONDS = 8.0
+SILENCE_HANG_UP_SECONDS = 10.0
+SILENCE_PROMPT = "Are you still there?"
+SILENCE_GOODBYE = "I haven't heard anything, so I'll end the call. Please call back anytime."
+
+logger = logging.getLogger("voice_ordering_agent")
 
 
 def make_llm() -> google.LLM:
     return google.LLM(model=LLM_MODEL)
 
-def make_stt() -> deepgram.STT:
-    return deepgram.STT(model=DEEPGRAM_STT_MODEL,language="en")
+
+def make_stt(menu: Menu) -> deepgram.STT:
+    # Menu item names as keyterms help Deepgram hear words like "gnocchi" and "'nduja".
+    keyterms = [item.name for item in menu.items]
+    return deepgram.STT(model=DEEPGRAM_STT_MODEL, language="en", keyterm=keyterms)
+
 
 def make_tts() -> deepgram.TTSv2:
     return deepgram.TTSv2(model=DEEPGRAM_TTSv2_MODEL)
 
+
 def make_vad() -> vad.VAD:
     return silero.VAD.load()
 
+
 class OrderAgent(Agent):
     def __init__(self, menu: Menu, order: Order) -> None:
-        super().__init__(instructions=build_system_prompt(menu))
+        end_call_tool = EndCallTool(
+            extra_description=(
+                "Only call this when: the order was submitted and the customer has nothing "
+                "else; or a callback was flagged for a customer who wants a person; or the "
+                "customer says goodbye. Never call it in the middle of an order."
+            ),
+            end_instructions="Say a short goodbye. Don't ask any more questions.",
+        )
+        super().__init__(instructions=build_system_prompt(menu), tools=end_call_tool.tools)
         self.menu = menu
         self.order = order
 
@@ -134,6 +168,8 @@ class OrderAgent(Agent):
             customer_name: The name for the order.
             callback_number: The customer's phone number.
         """
+        # A caller saying "wait" must not cut off the order number and pickup time.
+        context.disallow_interruptions()
         return tools.submit_order(self.menu, self.order, customer_name, callback_number)
 
     @function_tool()
@@ -159,8 +195,79 @@ server = AgentServer()
 @server.rtc_session()
 async def entrypoint(ctx: JobContext) -> None:
     """LiveKit calls this once per call. Everything per-call is created here."""
-    session = AgentSession(llm=make_llm(), tts=make_tts(), stt=make_stt(), vad=make_vad())
-    await session.start(agent=OrderAgent(Menu.load(), Order()), room=ctx.room)
+    menu = Menu.load()
+    order = Order()
+    session = AgentSession(
+        llm=make_llm(),
+        tts=make_tts(),
+        stt=make_stt(menu),
+        vad=make_vad(),
+        user_away_timeout=SILENCE_PROMPT_SECONDS,
+    )
+
+    errors: list[str] = []
+
+    def on_error(event: ErrorEvent) -> None:
+        errors.append(f"{event.source}: {event.error}")
+
+    async def save_call() -> None:
+        path = save_call_record(session.history, order, errors)
+        logger.info("call record saved to %s", path)
+
+    # Keep references to background tasks, or asyncio may garbage-collect them mid-run.
+    background_tasks: set[asyncio.Task[None]] = set()
+
+    def on_user_state_changed(event: UserStateChangedEvent) -> None:
+        # "away" fires once per silent stretch: when caller and agent have both been quiet
+        # for user_away_timeout. It fires again only after the caller has spoken.
+        if event.new_state == "away":
+            prompt = session.say(SILENCE_PROMPT)
+            task = asyncio.create_task(end_call_if_still_away(prompt))
+            background_tasks.add(task)
+            task.add_done_callback(background_tasks.discard)
+
+    async def end_call_if_still_away(prompt: SpeechHandle) -> None:
+        await prompt  # wait until "Are you still there?" has finished playing
+        await asyncio.sleep(SILENCE_HANG_UP_SECONDS)
+        if session.user_state == "away":  # the caller didn't speak during the wait
+            await say_goodbye_and_end_call(session, SILENCE_GOODBYE, reason="silence")
+
+    session.on("error", on_error)
+    session.on("user_state_changed", on_user_state_changed)
+    ctx.add_shutdown_callback(save_call)
+    await session.start(agent=OrderAgent(menu, order), room=ctx.room)
+    session.say(
+        menu.restaurant.greeting,
+        allow_interruptions=False,
+    )
+
+
+async def say_goodbye_and_end_call(session: AgentSession, goodbye: str, reason: str) -> None:
+    """End the call from code, e.g. after silence: say goodbye, then hang up.
+    Gemini ends calls with the end_call tool instead, which follows the same steps."""
+    logger.info("ending the call: %s", reason)
+    await session.say(goodbye, allow_interruptions=False)  # wait until it has been heard
+    job = get_job_context()
+
+    async def hang_up() -> None:
+        await job.delete_room()  # disconnects a phone caller; skipped in console mode
+
+    job.add_shutdown_callback(hang_up)
+    job.shutdown(reason=reason)  # runs the shutdown callbacks, including save_call
+
+
+def save_call_record(history: llm.ChatContext, order: Order, errors: list[str]) -> Path:
+    """Write one call to calls/ as JSON: the full history, the final order and any errors.
+    A failed call's history can be loaded into a test to reproduce it."""
+    CALLS_DIR.mkdir(exist_ok=True)
+    path = CALLS_DIR / f"{datetime.now():%Y-%m-%d_%H-%M-%S}_{order.id[:6]}.json"
+    record = {
+        "order": order.model_dump(),
+        "errors": errors,
+        "history": history.to_dict(exclude_timestamp=False),
+    }
+    path.write_text(json.dumps(record, indent=2))
+    return path
 
 
 if __name__ == "__main__":
