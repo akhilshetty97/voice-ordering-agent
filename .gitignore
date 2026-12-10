@@ -18,3 +18,6 @@ wheels/
 
 # Call records: transcripts with customer names and phone numbers
 calls/
+
+# Observability exports from LiveKit Cloud: transcripts with names and numbers
+observability-*/

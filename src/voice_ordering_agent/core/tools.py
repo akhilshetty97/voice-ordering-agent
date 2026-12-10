@@ -272,6 +272,20 @@ def describe_order_line(menu: Menu, line: OrderLine) -> str:
     return f"{line.quantity} x {name} ({line.size_id})"
 
 
+def goodbye_message(menu: Menu, order: Order) -> str:
+    """The last thing the caller hears. Built from the order, not by the LLM, so it can't
+    come out empty, and a submitted order is always confirmed."""
+    thanks = f"Thanks for calling {menu.restaurant.name}. Goodbye!"
+    if order.status == "submitted":
+        return (
+            f"Your order number is {short_order_number(order)}, and it will be ready for "
+            f"pickup in {menu.restaurant.pickup_minutes} minutes. {thanks}"
+        )
+    if any(flag.reason == "callback" for flag in order.flags):
+        return f"A staff member will call you back soon. {thanks}"
+    return thanks
+
+
 def short_order_number(order: Order) -> str:
     """A short code that's easy to say on the phone."""
     return order.id[:6].upper()

@@ -28,3 +28,6 @@ build/
 .DS_Store
 .claude/
 CLAUDE.md
+
+# Observability exports from LiveKit Cloud: transcripts with names and numbers
+observability-*/

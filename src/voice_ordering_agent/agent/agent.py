@@ -21,7 +21,6 @@ from livekit.agents import (
     llm,
     vad,
 )
-from livekit.agents.beta.tools import EndCallTool
 from livekit.agents.voice.speech_handle import SpeechHandle
 from livekit.plugins import deepgram, google, silero
 
@@ -80,15 +79,7 @@ def make_vad() -> vad.VAD:
 
 class OrderAgent(Agent):
     def __init__(self, menu: Menu, order: Order) -> None:
-        end_call_tool = EndCallTool(
-            extra_description=(
-                "Only call this when: the order was submitted and the customer has nothing "
-                "else; or a callback was flagged for a customer who wants a person; or the "
-                "customer says goodbye. Never call it in the middle of an order."
-            ),
-            end_instructions="Say a short goodbye. Don't ask any more questions.",
-        )
-        super().__init__(instructions=build_system_prompt(menu), tools=end_call_tool.tools)
+        super().__init__(instructions=build_system_prompt(menu))
         self.menu = menu
         self.order = order
 
@@ -188,6 +179,19 @@ class OrderAgent(Agent):
         return tools.submit_order(self.menu, self.order, customer_name, callback_number)
 
     @function_tool()
+    async def end_call(self, context: RunContext) -> None:
+        """End the call. This says the goodbye (and the order number, if submitted) for you,
+        so don't say goodbye yourself. Only call this when: the customer has heard the order
+        number and has nothing else; or a callback was flagged for a customer who wants a
+        person; or the customer says goodbye. Never call it in the middle of an order, or in
+        the same turn as submit_order.
+        """
+        goodbye = context.session.say(
+            tools.goodbye_message(self.menu, self.order), allow_interruptions=False
+        )
+        goodbye.add_done_callback(lambda _: hang_up(context.session, reason="end_call"))
+
+    @function_tool()
     async def flag_for_staff(
         self,
         context: RunContext,
@@ -245,9 +249,14 @@ async def entrypoint(ctx: JobContext) -> None:
             return  # LiveKit retries by itself
         if not isinstance(event.source, llm.LLM):
             return  # e.g. TTS failed: we can't speak a goodbye, so let the session close
-        # Keep the session open long enough to apologise, then end the call ourselves.
+        # Keep the session open long enough to say goodbye, then end the call ourselves.
+        # If the order already went in, confirm it instead of asking them to call back.
         event.error.recoverable = True
-        run_in_background(end_call_once(LLM_FAILURE_GOODBYE, reason="llm_failure"))
+        if order.status == "submitted":
+            goodbye = tools.goodbye_message(menu, order)
+        else:
+            goodbye = LLM_FAILURE_GOODBYE
+        run_in_background(end_call_once(goodbye, reason="llm_failure"))
 
     async def save_call() -> None:
         path = save_call_record(session.history, order, errors)
@@ -289,14 +298,23 @@ async def entrypoint(ctx: JobContext) -> None:
 async def say_goodbye_and_end_call(session: AgentSession, goodbye: str, reason: str) -> None:
     """End the call from code, e.g. after silence: say goodbye, then hang up.
     Gemini ends calls with the end_call tool instead, which follows the same steps."""
-    logger.info("ending the call: %s", reason)
     await session.say(goodbye, allow_interruptions=False)  # wait until it has been heard
-    job = get_job_context()
+    hang_up(session, reason)
 
-    async def hang_up() -> None:
+
+def hang_up(session: AgentSession, reason: str) -> None:
+    """End the job, which deletes the room and saves the call record."""
+    logger.info("ending the call: %s", reason)
+    try:
+        job = get_job_context()
+    except RuntimeError:  # text tests run without a LiveKit job
+        session.shutdown()
+        return
+
+    async def delete_room() -> None:
         await job.delete_room()  # disconnects a phone caller; skipped in console mode
 
-    job.add_shutdown_callback(hang_up)
+    job.add_shutdown_callback(delete_room)
     job.shutdown(reason=reason)  # runs the shutdown callbacks, including save_call
 
 

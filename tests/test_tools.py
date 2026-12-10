@@ -7,8 +7,10 @@ from voice_ordering_agent.core.tools import (
     flag_for_staff,
     get_item_details,
     get_order,
+    goodbye_message,
     remove_item,
     sales_tax_cents,
+    short_order_number,
     submit_order,
     update_item,
 )
@@ -310,3 +312,21 @@ def test_submit_twice_is_safe(menu, order):
     get_order(menu, order, readback=True)
     submit_order(menu, order, "Akhil", "5550101234")
     assert "already submitted" in submit_order(menu, order, "Akhil", "5550101234")
+
+
+def test_goodbye_confirms_a_submitted_order(menu, order):
+    add_item(menu, order, "dr_coke", "can")
+    get_order(menu, order, readback=True)
+    submit_order(menu, order, "Akhil", "5550101234")
+    goodbye = goodbye_message(menu, order)
+    assert short_order_number(order) in goodbye
+    assert "20 minutes" in goodbye
+
+
+def test_goodbye_promises_a_callback_when_one_was_flagged(menu, order):
+    flag_for_staff(order, "callback", "Sam, 4155550123, wants a person")
+    assert "call you back" in goodbye_message(menu, order)
+
+
+def test_goodbye_without_an_order(menu, order):
+    assert goodbye_message(menu, order) == "Thanks for calling Forno Lupo. Goodbye!"
