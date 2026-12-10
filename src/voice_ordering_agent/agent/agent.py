@@ -1,6 +1,3 @@
-<<<<<<< Updated upstream
-from typing import Literal
-=======
 import asyncio
 import json
 import logging
@@ -8,7 +5,6 @@ from collections.abc import Coroutine
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
->>>>>>> Stashed changes
 
 from dotenv import load_dotenv
 from livekit.agents import (
@@ -39,8 +35,6 @@ load_dotenv()
 LLM_MODEL = "gemini-3.5-flash-lite"
 DEEPGRAM_STT_MODEL = "nova-3"
 DEEPGRAM_TTSv2_MODEL = "flux-hannah-en"
-<<<<<<< Updated upstream
-=======
 CALLS_DIR = Path(__file__).parents[3] / "calls"
 
 # PRD: after 8 s of silence prompt once; after 10 more, end the call.
@@ -64,7 +58,6 @@ LLM_FAILURE_GOODBYE = (
 )
 
 logger = logging.getLogger("voice_ordering_agent")
->>>>>>> Stashed changes
 
 
 def make_llm() -> google.LLM:
@@ -217,10 +210,6 @@ server = AgentServer()
 @server.rtc_session()
 async def entrypoint(ctx: JobContext) -> None:
     """LiveKit calls this once per call. Everything per-call is created here."""
-<<<<<<< Updated upstream
-    session = AgentSession(llm=make_llm(), tts=make_tts(), stt=make_stt(), vad=make_vad())
-    await session.start(agent=OrderAgent(Menu.load(), Order()), room=ctx.room)
-=======
     menu = Menu.load()
     order = Order()
     session = AgentSession(
@@ -323,7 +312,6 @@ def save_call_record(history: llm.ChatContext, order: Order, errors: list[str]) 
     }
     path.write_text(json.dumps(record, indent=2))
     return path
->>>>>>> Stashed changes
 
 
 if __name__ == "__main__":
