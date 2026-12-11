@@ -35,7 +35,7 @@ load_dotenv()
 
 LLM_MODEL = "gemini-3.5-flash-lite"
 DEEPGRAM_STT_MODEL = "nova-3"
-DEEPGRAM_TTSv2_MODEL = "flux-hannah-en"
+DEEPGRAM_TTSv2_MODEL = "flux-gina-en"
 CALLS_DIR = Path(__file__).parents[3] / "calls"
 
 # PRD: after 8 s of silence prompt once; after 10 more, end the call.
