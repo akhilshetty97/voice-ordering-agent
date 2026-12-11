@@ -1,4 +1,4 @@
-# Forno Lupo voice ordering agent
+# Forno Lupo - A voice ordering agent
 
 A voice agent that takes pickup orders for Forno Lupo, a made-up pizzeria. You talk to it like you'd talk to someone on the phone. It takes the order, reads it back, and sends it to the kitchen when you say yes.
 
