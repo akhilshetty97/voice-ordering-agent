@@ -286,7 +286,7 @@ def order_summary(menu: Menu, order: Order) -> dict:
         lines.append(
             {
                 "name": item.name if item else line.item_id,
-                "size": size.name if size and len(item.sizes) > 1 else None,
+                "size": size.name if item and size and len(item.sizes) > 1 else None,
                 "quantity": line.quantity,
                 "modifiers": modifiers,
                 "removals": line.removals,

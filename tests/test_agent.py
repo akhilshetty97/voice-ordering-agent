@@ -187,4 +187,4 @@ async def test_says_order_number_after_submitting():
         for event in result.events
         if event.item.type == "message" and event.item.role == "assistant"
     ]
-    assert any(tools.short_order_number(order) in reply for reply in replies)
+    assert any(tools.short_order_number(order) in (reply or "") for reply in replies)

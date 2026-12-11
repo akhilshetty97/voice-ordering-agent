@@ -23,8 +23,9 @@ def database_url() -> str | None:
 
 async def connect() -> psycopg.AsyncConnection:
     # prepare_threshold=None: Neon's pooled endpoint doesn't support prepared statements.
+    # Callers check database_url() first, so DATABASE_URL is set here.
     return await psycopg.AsyncConnection.connect(
-        database_url(), prepare_threshold=None, connect_timeout=5
+        os.environ["DATABASE_URL"], prepare_threshold=None, connect_timeout=5
     )
 
 
