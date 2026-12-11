@@ -8,6 +8,7 @@ from voice_ordering_agent.core.tools import (
     get_item_details,
     get_order,
     goodbye_message,
+    order_summary,
     remove_item,
     sales_tax_cents,
     short_order_number,
@@ -339,3 +340,36 @@ def test_goodbye_promises_a_callback_when_one_was_flagged(menu, order):
 def test_goodbye_without_an_order(menu, order):
     goodbye = goodbye_message(menu, order, order_number_heard=False)
     assert goodbye == "Thanks for calling Forno Lupo. Goodbye!"
+
+
+def test_order_summary_for_the_caller_page(menu, order):
+    add_item(menu, order, "pz_margherita", "medium", ["thin"], ["basil"], 2, "well done")
+    add_item(menu, order, "dr_coke", "can")
+    flag_for_staff(order, "allergy", "asked about nuts")
+    summary = order_summary(menu, order)
+    assert summary["status"] == "draft"
+    assert summary["order_number"] is None
+    margherita, coke = summary["lines"]
+    assert margherita == {
+        "name": "Margherita",
+        "size": 'Medium 12"',
+        "quantity": 2,
+        "modifiers": ["Thin crust"],
+        "removals": ["basil"],
+        "notes": "well done",
+        "total_cents": 2998,
+    }
+    assert coke["size"] is None  # one size only, nothing to show
+    assert summary["flags"] == [{"reason": "allergy"}]  # notes stay in the kitchen
+    assert (summary["subtotal_cents"], summary["tax_cents"], summary["total_cents"]) == (
+        3297,
+        264,
+        3561,
+    )
+
+
+def test_order_summary_shows_the_number_once_submitted(menu, order):
+    add_item(menu, order, "dr_coke", "can")
+    get_order(menu, order, readback=True)
+    submit_order(menu, order, "Akhil", "5550101234")
+    assert order_summary(menu, order)["order_number"] == short_order_number(order)

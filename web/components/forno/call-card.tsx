@@ -1,0 +1,137 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { ConnectionState } from 'livekit-client';
+import {
+  useAgent,
+  useSessionContext,
+  useSessionMessages,
+  useVoiceAssistant,
+} from '@livekit/components-react';
+import { AgentAudioVisualizerBar } from '@/components/agents-ui/agent-audio-visualizer-bar';
+import { AgentChatTranscript } from '@/components/agents-ui/agent-chat-transcript';
+import { AgentControlBar } from '@/components/agents-ui/agent-control-bar';
+import { OrderPanel, parseOrder } from '@/components/forno/order-panel';
+import { Button } from '@/components/ui/button';
+import type { OrderSummary } from '@/lib/forno';
+
+// On LiveKit Cloud's free plan the agent sleeps when idle; waking it takes 10-20 seconds.
+const WAKING_UP_AFTER_MS = 3000;
+
+const AGENT_STATUS: Record<string, string> = {
+  listening: 'Listening',
+  thinking: 'Thinking',
+  speaking: 'Speaking',
+};
+
+function useWakingUp(waiting: boolean): boolean {
+  const [wakingUp, setWakingUp] = useState(false);
+  useEffect(() => {
+    if (!waiting) {
+      setWakingUp(false);
+      return;
+    }
+    const timer = setTimeout(() => setWakingUp(true), WAKING_UP_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+  return wakingUp;
+}
+
+function BeforeCall({ lastOrder }: { lastOrder: OrderSummary | null }) {
+  const session = useSessionContext();
+  const connecting = session.connectionState === ConnectionState.Connecting;
+  return (
+    <div className="space-y-4">
+      {/* After a call, keep showing what was ordered, with the order number. */}
+      {lastOrder && lastOrder.lines.length > 0 && <OrderPanel order={lastOrder} />}
+      <h2 className="font-serif text-2xl font-semibold">Order by voice</h2>
+      <p className="text-muted-foreground text-sm leading-relaxed">
+        Talk to our AI host to place a pickup order, just like calling the restaurant. Your order
+        builds up here as you speak.
+      </p>
+      <p className="text-sm">
+        Try: <em>“A medium Margherita with thin crust, and a Coke.”</em>
+      </p>
+      <Button
+        size="lg"
+        onClick={() => session.start()}
+        disabled={connecting}
+        className="w-full rounded-full font-semibold"
+      >
+        {connecting ? 'Connecting…' : 'Start call'}
+      </Button>
+      <p className="text-muted-foreground text-xs leading-relaxed">
+        You&apos;ll be asked for microphone access. Calls are transcribed and limited to 5 minutes.
+        Use a made-up name and number if you like: no food will be cooked.
+      </p>
+    </div>
+  );
+}
+
+function InCall({ order }: { order: OrderSummary | null }) {
+  const session = useSessionContext();
+  const agent = useAgent();
+  const { state, audioTrack } = useVoiceAssistant();
+  const { messages } = useSessionMessages(session);
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const wakingUp = useWakingUp(!agent.isConnected);
+
+  let status = AGENT_STATUS[agent.state] ?? 'Connecting…';
+  if (!agent.isConnected && wakingUp) {
+    status = 'Waking up the kitchen… this can take up to 20 seconds';
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col items-center gap-3">
+        <AgentAudioVisualizerBar
+          size="md"
+          barCount={5}
+          state={state}
+          audioTrack={audioTrack}
+          className="h-24"
+        />
+        <p className="text-muted-foreground text-center text-sm" aria-live="polite">
+          {status}
+        </p>
+      </div>
+
+      <AgentControlBar
+        variant="livekit"
+        controls={{ leave: true, microphone: true, chat: true, camera: false, screenShare: false }}
+        isChatOpen={isChatOpen}
+        isConnected={session.isConnected}
+        onDisconnect={session.end}
+        onIsChatOpenChange={setIsChatOpen}
+      />
+
+      <OrderPanel order={order} />
+
+      {isChatOpen && (
+        <div className="h-72 overflow-hidden rounded-lg border">
+          <AgentChatTranscript agentState={agent.state} messages={messages} className="h-full" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function CallCard() {
+  const session = useSessionContext();
+  const agent = useAgent();
+  // The agent publishes the order as an attribute after every tool call.
+  const order = parseOrder(agent.attributes?.order);
+  const orderJson = agent.attributes?.order;
+  const [lastOrder, setLastOrder] = useState<OrderSummary | null>(null);
+
+  useEffect(() => {
+    // Remember the latest order: the agent's attributes are gone once the call ends.
+    if (orderJson) setLastOrder(parseOrder(orderJson));
+  }, [orderJson]);
+
+  return (
+    <div className="bg-card rounded-xl border p-6 shadow-sm">
+      {session.isConnected ? <InCall order={order} /> : <BeforeCall lastOrder={lastOrder} />}
+    </div>
+  );
+}

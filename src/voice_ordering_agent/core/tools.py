@@ -272,6 +272,40 @@ def describe_order_line(menu: Menu, line: OrderLine) -> str:
     return f"{line.quantity} x {name} ({line.size_id})"
 
 
+def order_summary(menu: Menu, order: Order) -> dict:
+    """The order as the caller page shows it: names instead of ids, prices worked out.
+    No line ids, matching the rule that the agent never says them."""
+    lines = []
+    for line in order.lines:
+        item = menu.item(line.item_id)
+        size = item.size(line.size_id) if item else None
+        modifiers = []
+        for group_id in item.modifier_groups if item else []:
+            group = menu.modifier_groups[group_id]
+            modifiers += [o.name for o in group.options if o.id in line.modifier_ids]
+        lines.append(
+            {
+                "name": item.name if item else line.item_id,
+                "size": size.name if size and len(item.sizes) > 1 else None,
+                "quantity": line.quantity,
+                "modifiers": modifiers,
+                "removals": line.removals,
+                "notes": line.notes,
+                "total_cents": line.line_total_cents,
+            }
+        )
+    tax_cents = sales_tax_cents(menu, order.total_cents)
+    return {
+        "status": order.status,
+        "order_number": short_order_number(order) if order.status == "submitted" else None,
+        "lines": lines,
+        "flags": [{"reason": flag.reason} for flag in order.flags],
+        "subtotal_cents": order.total_cents,
+        "tax_cents": tax_cents,
+        "total_cents": order.total_cents + tax_cents,
+    }
+
+
 def goodbye_message(menu: Menu, order: Order, order_number_heard: bool) -> str:
     """The last thing the caller hears. Built from the order, not by the LLM, so it can't
     come out empty, and a submitted order is always confirmed once.

@@ -225,7 +225,11 @@ class OrderAgent(Agent):
 server = AgentServer()
 
 
-@server.rtc_session()
+# Explicit dispatch: the agent only joins rooms whose token asks for it by this name.
+AGENT_NAME = "forno-lupo"
+
+
+@server.rtc_session(agent_name=AGENT_NAME)
 async def entrypoint(ctx: JobContext) -> None:
     """LiveKit calls this once per call. Everything per-call is created here."""
     menu = Menu.load()
@@ -298,6 +302,14 @@ async def entrypoint(ctx: JobContext) -> None:
         path = write_call_file(report, order, errors)
         logger.info("call record saved to %s", path)
 
+    async def publish_order() -> None:
+        # The caller page shows the order live from this participant attribute.
+        summary = json.dumps(tools.order_summary(menu, order))
+        try:
+            await ctx.room.local_participant.set_attributes({"order": summary})
+        except Exception:
+            logger.exception("couldn't publish the order to the caller page")
+
     async def wake_database() -> None:
         try:
             await db.wake_database()
@@ -328,6 +340,8 @@ async def entrypoint(ctx: JobContext) -> None:
 
     session.on("error", on_error)
     session.on("user_state_changed", on_user_state_changed)
+    # After every tool call, so the page changes only when a tool really changed the order.
+    session.on("function_tools_executed", lambda _: run_in_background(publish_order()))
     ctx.add_shutdown_callback(save_call)
     if db.database_url():
         run_in_background(wake_database())  # wakes Neon while the caller is still ordering
