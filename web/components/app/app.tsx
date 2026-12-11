@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import Link from 'next/link';
 import { TokenSource } from 'livekit-client';
 import { useSession } from '@livekit/components-react';
 import { WarningIcon } from '@phosphor-icons/react/dist/ssr';
@@ -22,22 +23,29 @@ function AppSetup() {
   return null;
 }
 
-interface AppProps {
-  tokenServerId?: string;
-  tokenEndpoint: string;
-  agentName?: string;
+/** Ask our /api/token for a call token. The passcode travels in the request body, never in
+ *  a URL. The server picks the room and the agent; the browser sends nothing else. */
+async function fetchCallToken(passcode: string) {
+  const response = await fetch('/api/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ passcode }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error ?? "Couldn't start the call. Please try again.");
+  }
+  return { serverUrl: data.serverUrl as string, participantToken: data.participantToken as string };
 }
 
-export function App({ tokenServerId, tokenEndpoint, agentName }: AppProps) {
+export function App() {
+  // A ref, so the token source keeps reading the latest passcode without being recreated.
+  const passcodeRef = useRef('');
   const tokenSource = useMemo(
-    () =>
-      tokenServerId
-        ? TokenSource.developmentTokenServer(tokenServerId)
-        : TokenSource.endpoint(tokenEndpoint),
-    [tokenServerId, tokenEndpoint]
+    () => TokenSource.custom(() => fetchCallToken(passcodeRef.current)),
+    []
   );
-
-  const session = useSession(tokenSource, agentName ? { agentName } : undefined);
+  const session = useSession(tokenSource);
 
   return (
     <AgentSessionProvider session={session}>
@@ -56,7 +64,7 @@ export function App({ tokenServerId, tokenEndpoint, agentName }: AppProps) {
           {/* On a phone the call card comes first, so you can start ordering right away. */}
           <aside className="lg:order-last">
             <div className="lg:sticky lg:top-8">
-              <CallCard />
+              <CallCard passcodeRef={passcodeRef} />
             </div>
           </aside>
           <MenuBoard />
@@ -72,9 +80,9 @@ export function App({ tokenServerId, tokenEndpoint, agentName }: AppProps) {
             LiveKit Agents
           </a>
           , Deepgram and Gemini.{' '}
-          <a href="/kitchen" className="underline underline-offset-2">
+          <Link href="/kitchen" className="underline underline-offset-2">
             Kitchen screen
-          </a>
+          </Link>
         </footer>
       </main>
       <StartAudioButton label="Start Audio" />

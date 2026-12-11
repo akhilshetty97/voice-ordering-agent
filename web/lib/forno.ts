@@ -16,7 +16,7 @@ export type Menu = {
   restaurant: { name: string; tagline: string; pickup_minutes: number };
   modifier_groups: Record<
     string,
-    { name: string; options: { name: string; price_cents: number }[] }
+    { name: string; options: { id: string; name: string; price_cents: number }[] }
   >;
   items: MenuItem[];
 };

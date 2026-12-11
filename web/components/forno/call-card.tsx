@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { type RefObject, useEffect, useState } from 'react';
 import { ConnectionState } from 'livekit-client';
 import {
   useAgent,
@@ -37,9 +37,40 @@ function useWakingUp(waiting: boolean): boolean {
   return wakingUp;
 }
 
-function BeforeCall({ lastOrder }: { lastOrder: OrderSummary | null }) {
+const PASSCODE_KEY = 'forno-lupo-passcode';
+
+function BeforeCall({
+  lastOrder,
+  passcodeRef,
+}: {
+  lastOrder: OrderSummary | null;
+  passcodeRef: RefObject<string>;
+}) {
   const session = useSessionContext();
-  const connecting = session.connectionState === ConnectionState.Connecting;
+  const [passcode, setPasscode] = useState('');
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const connecting = starting || session.connectionState === ConnectionState.Connecting;
+
+  useEffect(() => {
+    // Remembered for this browser tab only, so a second call doesn't need it typed again.
+    setPasscode(sessionStorage.getItem(PASSCODE_KEY) ?? '');
+  }, []);
+
+  async function startCall(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setStarting(true);
+    passcodeRef.current = passcode.trim();
+    try {
+      await session.start();
+      sessionStorage.setItem(PASSCODE_KEY, passcode.trim());
+    } catch (startError) {
+      setError(startError instanceof Error ? startError.message : "Couldn't start the call.");
+    } finally {
+      setStarting(false);
+    }
+  }
   return (
     <div className="space-y-4">
       {/* After a call, keep showing what was ordered, with the order number. */}
@@ -52,14 +83,34 @@ function BeforeCall({ lastOrder }: { lastOrder: OrderSummary | null }) {
       <p className="text-sm">
         Try: <em>“A medium Margherita with thin crust, and a Coke.”</em>
       </p>
-      <Button
-        size="lg"
-        onClick={() => session.start()}
-        disabled={connecting}
-        className="w-full rounded-full font-semibold"
-      >
-        {connecting ? 'Connecting…' : 'Start call'}
-      </Button>
+      <form onSubmit={startCall} className="space-y-3">
+        <label className="block text-sm font-medium" htmlFor="passcode">
+          Demo passcode
+        </label>
+        <input
+          id="passcode"
+          type="password"
+          autoComplete="off"
+          value={passcode}
+          onChange={(event) => setPasscode(event.target.value)}
+          className="bg-background focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-2"
+          placeholder="From the person who shared this demo"
+          required
+        />
+        {error && (
+          <p className="text-destructive text-sm" role="alert">
+            {error}
+          </p>
+        )}
+        <Button
+          type="submit"
+          size="lg"
+          disabled={connecting || !passcode.trim()}
+          className="w-full rounded-full font-semibold"
+        >
+          {connecting ? 'Connecting…' : 'Start call'}
+        </Button>
+      </form>
       <p className="text-muted-foreground text-xs leading-relaxed">
         You&apos;ll be asked for microphone access. Calls are transcribed and limited to 5 minutes.
         Use a made-up name and number if you like: no food will be cooked.
@@ -116,7 +167,7 @@ function InCall({ order }: { order: OrderSummary | null }) {
   );
 }
 
-export function CallCard() {
+export function CallCard({ passcodeRef }: { passcodeRef: RefObject<string> }) {
   const session = useSessionContext();
   const agent = useAgent();
   // The agent publishes the order as an attribute after every tool call.
@@ -131,7 +182,11 @@ export function CallCard() {
 
   return (
     <div className="bg-card rounded-xl border p-6 shadow-sm">
-      {session.isConnected ? <InCall order={order} /> : <BeforeCall lastOrder={lastOrder} />}
+      {session.isConnected ? (
+        <InCall order={order} />
+      ) : (
+        <BeforeCall lastOrder={lastOrder} passcodeRef={passcodeRef} />
+      )}
     </div>
   );
 }
