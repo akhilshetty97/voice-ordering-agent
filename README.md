@@ -2,6 +2,11 @@
 
 A voice agent that takes pickup orders for Forno Lupo, a made-up pizzeria. You talk to it like you'd talk to someone on the phone. It takes the order, reads it back, and sends it to the kitchen when you say yes.
 
+
+https://github.com/user-attachments/assets/894b8522-fd16-40ab-b3f6-f501b41372f3
+
+
+
 It's built with LiveKit Agents in Python, Deepgram for speech, and Gemini as the LLM.
 
 ![One spoken turn, and the order's states from draft to ready](assets/order-flow.svg)
