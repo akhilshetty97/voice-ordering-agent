@@ -5,6 +5,7 @@ docs/
 web/
 backend/
 calls/
+db/
 
 # Python artifacts and environments
 __pycache__/

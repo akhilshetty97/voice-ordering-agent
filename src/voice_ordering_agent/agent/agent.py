@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import os
 from collections.abc import Coroutine
 from datetime import datetime
 from pathlib import Path
@@ -24,6 +25,7 @@ from livekit.agents import (
 from livekit.agents.voice.speech_handle import SpeechHandle
 from livekit.plugins import deepgram, google, silero
 
+from voice_ordering_agent import db
 from voice_ordering_agent.agent.prompts import build_system_prompt
 from voice_ordering_agent.core import tools
 from voice_ordering_agent.core.menu import Menu
@@ -51,6 +53,17 @@ CALL_WARNING = (
 CALL_LIMIT_GOODBYE = (
     "We've reached the time limit for this call. Please call back if you need anything else."
 )
+
+# Told to Gemini when the order can't be saved, so it doesn't confirm an order that isn't in.
+ORDER_NOT_SAVED = (
+    "The order could not be sent to the kitchen because of a system problem, so it is NOT "
+    "placed. Apologise, tell the customer the order didn't go through, and offer a callback "
+    "from staff (flag_for_staff with reason callback, name and number in the note)."
+)
+
+# Reasons our own code ends a call with. Any other ending (e.g. the caller hanging up)
+# is recorded with LiveKit's close reason instead.
+OUR_END_REASONS = {"end_call", "silence", "time_limit", "llm_failure"}
 
 LLM_FAILURE_GOODBYE = (
     "Sorry, I'm having trouble on my end right now. Please call back in a few minutes."
@@ -176,7 +189,7 @@ class OrderAgent(Agent):
         """
         # A caller saying "wait" must not cut off the order number and pickup time.
         context.disallow_interruptions()
-        return tools.submit_order(self.menu, self.order, customer_name, callback_number)
+        return await submit_and_save(self.menu, self.order, customer_name, callback_number)
 
     @function_tool()
     async def end_call(self, context: RunContext) -> None:
@@ -226,6 +239,7 @@ async def entrypoint(ctx: JobContext) -> None:
     )
 
     errors: list[str] = []
+    environment = "console" if ctx.is_fake_job() else "cloud"
     # Keep references to background tasks, or asyncio may garbage-collect them mid-run.
     background_tasks: set[asyncio.Task[None]] = set()
     call_is_ending = False
@@ -259,9 +273,36 @@ async def entrypoint(ctx: JobContext) -> None:
             goodbye = LLM_FAILURE_GOODBYE
         run_in_background(end_call_once(goodbye, reason="llm_failure"))
 
-    async def save_call() -> None:
-        path = save_call_record(session.history, order, errors)
+    async def save_call(shutdown_reason: str) -> None:
+        # Runs after the session has closed, so the report has the whole call.
+        report = ctx.make_session_report(session).to_dict()
+        if db.database_url():
+            try:
+                await db.save_call_record(
+                    report,
+                    order,
+                    environment=environment,
+                    agent_version=os.environ.get("AGENT_VERSION"),
+                    end_reason=end_reason(shutdown_reason, report),
+                    errors=errors,
+                    models={
+                        "llm": LLM_MODEL,
+                        "stt": DEEPGRAM_STT_MODEL,
+                        "tts": DEEPGRAM_TTSv2_MODEL,
+                    },
+                )
+                logger.info("call record saved to the database")
+                return
+            except Exception:
+                logger.exception("couldn't save the call record to the database")
+        path = write_call_file(report, order, errors)
         logger.info("call record saved to %s", path)
+
+    async def wake_database() -> None:
+        try:
+            await db.wake_database()
+        except Exception:
+            logger.exception("couldn't reach the database")
 
     def on_user_state_changed(event: UserStateChangedEvent) -> None:
         # "away" fires once per silent stretch: when caller and agent have both been quiet
@@ -288,6 +329,8 @@ async def entrypoint(ctx: JobContext) -> None:
     session.on("error", on_error)
     session.on("user_state_changed", on_user_state_changed)
     ctx.add_shutdown_callback(save_call)
+    if db.database_url():
+        run_in_background(wake_database())  # wakes Neon while the caller is still ordering
     await session.start(agent=OrderAgent(menu, order), room=ctx.room)
     run_in_background(enforce_call_limit())  # the clock starts when the call does
     session.say(
@@ -329,17 +372,37 @@ def hang_up(session: AgentSession, reason: str) -> None:
     job.shutdown(reason=reason)  # runs the shutdown callbacks, including save_call
 
 
-def save_call_record(history: llm.ChatContext, order: Order, errors: list[str]) -> Path:
-    """Write one call to calls/ as JSON: the full history, the final order and any errors.
-    A failed call's history can be loaded into a test to reproduce it."""
+async def submit_and_save(
+    menu: Menu, order: Order, customer_name: str, callback_number: str
+) -> str:
+    """Submit the order, then save it. The order only counts as submitted once it is in
+    the database, so the agent never confirms an order the kitchen won't see."""
+    already_submitted = order.status == "submitted"
+    result = tools.submit_order(menu, order, customer_name, callback_number)
+    if already_submitted or order.status != "submitted" or not db.database_url():
+        return result
+    try:
+        await db.save_order(menu, order)
+    except Exception:
+        logger.exception("couldn't save order %s", tools.short_order_number(order))
+        order.status = "read_back"  # nothing changed, so it can be submitted again
+        return ORDER_NOT_SAVED
+    return result
+
+
+def end_reason(shutdown_reason: str, report: dict[str, Any]) -> str:
+    """Why the call ended: our own reason if our code ended it, else LiveKit's."""
+    if shutdown_reason in OUR_END_REASONS:
+        return shutdown_reason
+    return (report.get("close_reason") or shutdown_reason or "unknown").lower()
+
+
+def write_call_file(report: dict[str, Any], order: Order, errors: list[str]) -> Path:
+    """Without a database (or if saving failed), write the call to calls/ as JSON."""
     CALLS_DIR.mkdir(exist_ok=True)
     path = CALLS_DIR / f"{datetime.now():%Y-%m-%d_%H-%M-%S}_{order.id[:6]}.json"
-    record = {
-        "order": order.model_dump(),
-        "errors": errors,
-        "history": history.to_dict(exclude_timestamp=False),
-    }
-    path.write_text(json.dumps(record, indent=2))
+    record = {"order": order.model_dump(), "errors": errors, "report": report}
+    path.write_text(json.dumps(record, indent=2, default=str))
     return path
 
 

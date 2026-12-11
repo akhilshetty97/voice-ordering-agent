@@ -10,6 +10,7 @@ dependencies = [
     "livekit>=1.2.1",
     "livekit-agents[deepgram,google,silero,turn-detector]~=1.9",
     "livekit-plugins-noise-cancellation>=0.3.3",
+    "psycopg[binary]>=3.3.10",
     "pydantic>=2.14.4",
     "pytest-asyncio>=1.5.0",
     "python-dotenv>=1.2.4",
