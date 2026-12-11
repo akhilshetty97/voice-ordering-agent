@@ -30,7 +30,15 @@ export function useAgentErrors() {
 
   useEffect(() => {
     if (isConnected && agent.state === 'failed') {
-      const reasons = agent.failureReasons;
+      // Our agent ends every call by leaving the room (goodbye, time limit, silence), which
+      // the library reports as a failure. That's a normal hang-up: end quietly.
+      const reasons = agent.failureReasons.filter(
+        (reason) => reason !== 'Agent left the room unexpectedly.'
+      );
+      if (reasons.length === 0) {
+        end();
+        return;
+      }
 
       toastAlert({
         title: 'Session ended',
