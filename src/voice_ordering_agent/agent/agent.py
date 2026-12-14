@@ -92,9 +92,16 @@ def make_vad() -> vad.VAD:
 
 class OrderAgent(Agent):
     def __init__(self, menu: Menu, order: Order) -> None:
-        super().__init__(instructions=build_system_prompt(menu))
+        super().__init__(instructions=build_system_prompt(menu, order))
         self.menu = menu
         self.order = order
+
+    async def show_current_order(self) -> None:
+        """Put the order, with line ids, in the instructions after it changes, so the next
+        change doesn't need a get_order call first. Updating here, between turns, keeps
+        preemptive generation working: changing the context during a turn would make it
+        throw its early reply away."""
+        await self.update_instructions(build_system_prompt(self.menu, self.order))
 
     @function_tool()
     async def add_item(
@@ -117,9 +124,11 @@ class OrderAgent(Agent):
             quantity: How many, 1 to 20.
             notes: Special instructions for this line.
         """
-        return tools.add_item(
+        result = tools.add_item(
             self.menu, self.order, item_id, size_id, modifier_ids, removals, quantity, notes
         )
+        await self.show_current_order()
+        return result
 
     @function_tool()
     async def update_item(
@@ -136,25 +145,29 @@ class OrderAgent(Agent):
         Use this instead of add_item for changes. Leave out anything that isn't changing.
 
         Args:
-            line_id: The id of the line to change, e.g. "L1". Call get_order if unsure.
+            line_id: The id of the line to change, e.g. "L1", from CURRENT ORDER.
             size_id: New size id.
             modifier_ids: The complete new list of modifier option ids, not just the change.
             removals: The complete new list of ingredients to leave off.
             quantity: New quantity, 1 to 20.
             notes: New special instructions for this line.
         """
-        return tools.update_item(
+        result = tools.update_item(
             self.menu, self.order, line_id, size_id, modifier_ids, removals, quantity, notes
         )
+        await self.show_current_order()
+        return result
 
     @function_tool()
     async def remove_item(self, context: RunContext, line_id: str) -> str:
         """Remove a line from the order. Returns a sentence to say to the customer.
 
         Args:
-            line_id: The id of the line to remove, e.g. "L1". Call get_order if unsure.
+            line_id: The id of the line to remove, e.g. "L1", from CURRENT ORDER.
         """
-        return tools.remove_item(self.menu, self.order, line_id)
+        result = tools.remove_item(self.menu, self.order, line_id)
+        await self.show_current_order()
+        return result
 
     @function_tool()
     async def get_item_details(self, context: RunContext, item_id: str) -> str:

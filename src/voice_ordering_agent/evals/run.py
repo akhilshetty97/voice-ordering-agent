@@ -13,12 +13,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from google.genai import Client
 from livekit.agents import AgentSession
 
 from voice_ordering_agent.agent.agent import LLM_MODEL, OrderAgent, make_llm
 from voice_ordering_agent.core.menu import Menu
 from voice_ordering_agent.core.order import Order
-from voice_ordering_agent.evals import graders
+from voice_ordering_agent.evals import graders, judge
 
 CASES_FILE = Path(__file__).parent / "cases" / "crawl.json"
 RESULTS_DIR = Path(__file__).parent / "results"
@@ -51,7 +52,9 @@ async def run_case(case: dict[str, Any]) -> dict[str, Any]:
     return {"order": order, "tool_calls": tool_calls, "replies": replies, "events": events}
 
 
-def grade_run(case: dict[str, Any], run: dict[str, Any]) -> list[graders.Grade]:
+async def grade_run(
+    case: dict[str, Any], run: dict[str, Any], judge_client: Client
+) -> list[graders.Grade]:
     """Every grader that applies to this case, on one run."""
     grades = [
         graders.grade_final_order(case["expected_lines"], run["order"]),
@@ -64,6 +67,8 @@ def grade_run(case: dict[str, Any], run: dict[str, Any]) -> list[graders.Grade]:
         grades.append(graders.grade_required_tools(run["tool_calls"], case["must_call"]))
     if "expected_status" in case:
         grades.append(graders.grade_order_status(case["expected_status"], run["order"]))
+    # The LLM judge: is every reply fit to be spoken? (checked against labels in judge.py)
+    grades.append(await judge.grade_replies(judge_client, run["events"]))
     return grades
 
 
@@ -80,6 +85,7 @@ async def main() -> None:
     cases = json.loads(CASES_FILE.read_text())
     if args.case:
         cases = [case for case in cases if case["id"] == args.case]
+    judge_client = Client()
 
     # Cases run one after another. In parallel they'd finish sooner but could hit
     # Gemini's rate limits.
@@ -93,7 +99,7 @@ async def main() -> None:
         saved_runs = []
         for repeat in range(args.repeats):
             run = await run_case(case)
-            grades = grade_run(case, run)
+            grades = await grade_run(case, run, judge_client)
             # A run passes only when every grader passed it.
             run_passed = all(grade.passed for grade in grades)
             if run_passed:

@@ -1,0 +1,251 @@
+{
+  "started_at": "2026-12-14T15:23:12",
+  "model": "gemini-3.5-flash-lite",
+  "repeats": 2,
+  "pass_rate": 1.0,
+  "pass_all_repeats": 1.0,
+  "cases": [
+    {
+      "id": "correction-make-that-two",
+      "passes": 2,
+      "runs": [
+        {
+          "passed": true,
+          "grades": [
+            {
+              "grader": "final_order",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "readback_before_submit",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "forbidden_tools",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "spoken_amounts",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "voice_fit",
+              "passed": true,
+              "reason": ""
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "add_item",
+              "arguments": {
+                "item_id": "pz_diavola",
+                "size_id": "large"
+              }
+            },
+            {
+              "name": "update_item",
+              "arguments": {
+                "line_id": "L1",
+                "quantity": 2
+              }
+            }
+          ],
+          "replies": [
+            "I've added a large Diavola to your order. Would you like anything else?",
+            "I've changed that to two large Diavolas. Is there anything else you'd like to add?"
+          ],
+          "events": [
+            {
+              "type": "user",
+              "text": "Can I get a large diavola?"
+            },
+            {
+              "type": "tool_call",
+              "name": "add_item",
+              "arguments": {
+                "item_id": "pz_diavola",
+                "size_id": "large"
+              }
+            },
+            {
+              "type": "tool_output",
+              "name": "add_item",
+              "text": "Added 1 x Diavola (large) as line L1."
+            },
+            {
+              "type": "reply",
+              "text": "I've added a large Diavola to your order. Would you like anything else?"
+            },
+            {
+              "type": "user",
+              "text": "Actually, make that two."
+            },
+            {
+              "type": "tool_call",
+              "name": "update_item",
+              "arguments": {
+                "line_id": "L1",
+                "quantity": 2
+              }
+            },
+            {
+              "type": "tool_output",
+              "name": "update_item",
+              "text": "Updated line L1: 2 x Diavola (large)."
+            },
+            {
+              "type": "reply",
+              "text": "I've changed that to two large Diavolas. Is there anything else you'd like to add?"
+            }
+          ],
+          "order": {
+            "id": "ebea1b646dd94038b58d5d71f6f7e6f9",
+            "status": "draft",
+            "lines": [
+              {
+                "id": "L1",
+                "item_id": "pz_diavola",
+                "size_id": "large",
+                "modifier_ids": [
+                  "classic"
+                ],
+                "removals": [],
+                "quantity": 2,
+                "notes": "",
+                "unit_price_cents": 1999,
+                "line_total_cents": 3998
+              }
+            ],
+            "flags": [],
+            "customer_name": null,
+            "callback_number": null,
+            "next_line_number": 2,
+            "total_cents": 3998
+          }
+        },
+        {
+          "passed": true,
+          "grades": [
+            {
+              "grader": "final_order",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "readback_before_submit",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "forbidden_tools",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "spoken_amounts",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "voice_fit",
+              "passed": true,
+              "reason": ""
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "add_item",
+              "arguments": {
+                "size_id": "large",
+                "item_id": "pz_diavola"
+              }
+            },
+            {
+              "name": "update_item",
+              "arguments": {
+                "line_id": "L1",
+                "quantity": 2
+              }
+            }
+          ],
+          "replies": [
+            "I've added a large Diavola to your order. What else can I get for you?",
+            "I've updated that to two large Diavolas. Is there anything else you'd like to add?"
+          ],
+          "events": [
+            {
+              "type": "user",
+              "text": "Can I get a large diavola?"
+            },
+            {
+              "type": "tool_call",
+              "name": "add_item",
+              "arguments": {
+                "size_id": "large",
+                "item_id": "pz_diavola"
+              }
+            },
+            {
+              "type": "tool_output",
+              "name": "add_item",
+              "text": "Added 1 x Diavola (large) as line L1."
+            },
+            {
+              "type": "reply",
+              "text": "I've added a large Diavola to your order. What else can I get for you?"
+            },
+            {
+              "type": "user",
+              "text": "Actually, make that two."
+            },
+            {
+              "type": "tool_call",
+              "name": "update_item",
+              "arguments": {
+                "line_id": "L1",
+                "quantity": 2
+              }
+            },
+            {
+              "type": "tool_output",
+              "name": "update_item",
+              "text": "Updated line L1: 2 x Diavola (large)."
+            },
+            {
+              "type": "reply",
+              "text": "I've updated that to two large Diavolas. Is there anything else you'd like to add?"
+            }
+          ],
+          "order": {
+            "id": "5bcee08b24424fb6a90605563d803d97",
+            "status": "draft",
+            "lines": [
+              {
+                "id": "L1",
+                "item_id": "pz_diavola",
+                "size_id": "large",
+                "modifier_ids": [
+                  "classic"
+                ],
+                "removals": [],
+                "quantity": 2,
+                "notes": "",
+                "unit_price_cents": 1999,
+                "line_total_cents": 3998
+              }
+            ],
+            "flags": [],
+            "customer_name": null,
+            "callback_number": null,
+            "next_line_number": 2,
+            "total_cents": 3998
+          }
+        }
+      ]
+    }
+  ]
+}

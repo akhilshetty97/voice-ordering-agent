@@ -1,0 +1,317 @@
+{
+  "started_at": "2026-12-14T15:22:32",
+  "model": "gemini-3.5-flash-lite",
+  "repeats": 2,
+  "pass_rate": 1.0,
+  "pass_all_repeats": 1.0,
+  "cases": [
+    {
+      "id": "correction-split-a-line",
+      "passes": 2,
+      "runs": [
+        {
+          "passed": true,
+          "grades": [
+            {
+              "grader": "final_order",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "readback_before_submit",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "forbidden_tools",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "spoken_amounts",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "voice_fit",
+              "passed": true,
+              "reason": ""
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "add_item",
+              "arguments": {
+                "size_id": "can",
+                "quantity": 2,
+                "item_id": "dr_coke"
+              }
+            },
+            {
+              "name": "update_item",
+              "arguments": {
+                "quantity": 1,
+                "line_id": "L1"
+              }
+            },
+            {
+              "name": "add_item",
+              "arguments": {
+                "size_id": "can",
+                "quantity": 1,
+                "item_id": "dr_diet_coke"
+              }
+            }
+          ],
+          "replies": [
+            "I've added two cans of Coke to your order. What else can I get for you?",
+            "I've updated that for you. Is there anything else you'd like to add?"
+          ],
+          "events": [
+            {
+              "type": "user",
+              "text": "Two cokes please."
+            },
+            {
+              "type": "tool_call",
+              "name": "add_item",
+              "arguments": {
+                "size_id": "can",
+                "quantity": 2,
+                "item_id": "dr_coke"
+              }
+            },
+            {
+              "type": "tool_output",
+              "name": "add_item",
+              "text": "Added 2 x Coke (can) as line L1."
+            },
+            {
+              "type": "reply",
+              "text": "I've added two cans of Coke to your order. What else can I get for you?"
+            },
+            {
+              "type": "user",
+              "text": "Actually make one of those a diet coke."
+            },
+            {
+              "type": "tool_call",
+              "name": "update_item",
+              "arguments": {
+                "quantity": 1,
+                "line_id": "L1"
+              }
+            },
+            {
+              "type": "tool_output",
+              "name": "update_item",
+              "text": "Updated line L1: 1 x Coke (can)."
+            },
+            {
+              "type": "tool_call",
+              "name": "add_item",
+              "arguments": {
+                "size_id": "can",
+                "quantity": 1,
+                "item_id": "dr_diet_coke"
+              }
+            },
+            {
+              "type": "tool_output",
+              "name": "add_item",
+              "text": "Added 1 x Diet Coke (can) as line L2."
+            },
+            {
+              "type": "reply",
+              "text": "I've updated that for you. Is there anything else you'd like to add?"
+            }
+          ],
+          "order": {
+            "id": "2d589ab7211e4477afd4a3ee7e8f50dc",
+            "status": "draft",
+            "lines": [
+              {
+                "id": "L1",
+                "item_id": "dr_coke",
+                "size_id": "can",
+                "modifier_ids": [],
+                "removals": [],
+                "quantity": 1,
+                "notes": "",
+                "unit_price_cents": 299,
+                "line_total_cents": 299
+              },
+              {
+                "id": "L2",
+                "item_id": "dr_diet_coke",
+                "size_id": "can",
+                "modifier_ids": [],
+                "removals": [],
+                "quantity": 1,
+                "notes": "",
+                "unit_price_cents": 299,
+                "line_total_cents": 299
+              }
+            ],
+            "flags": [],
+            "customer_name": null,
+            "callback_number": null,
+            "next_line_number": 3,
+            "total_cents": 598
+          }
+        },
+        {
+          "passed": true,
+          "grades": [
+            {
+              "grader": "final_order",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "readback_before_submit",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "forbidden_tools",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "spoken_amounts",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "voice_fit",
+              "passed": true,
+              "reason": ""
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "add_item",
+              "arguments": {
+                "quantity": 2,
+                "item_id": "dr_coke",
+                "size_id": "can"
+              }
+            },
+            {
+              "name": "update_item",
+              "arguments": {
+                "line_id": "L1",
+                "quantity": 1
+              }
+            },
+            {
+              "name": "add_item",
+              "arguments": {
+                "size_id": "can",
+                "item_id": "dr_diet_coke",
+                "quantity": 1
+              }
+            }
+          ],
+          "replies": [
+            "I've added two cokes to your order. What else can I get for you?",
+            "I've changed one of them to a Diet Coke. Anything else?"
+          ],
+          "events": [
+            {
+              "type": "user",
+              "text": "Two cokes please."
+            },
+            {
+              "type": "tool_call",
+              "name": "add_item",
+              "arguments": {
+                "quantity": 2,
+                "item_id": "dr_coke",
+                "size_id": "can"
+              }
+            },
+            {
+              "type": "tool_output",
+              "name": "add_item",
+              "text": "Added 2 x Coke (can) as line L1."
+            },
+            {
+              "type": "reply",
+              "text": "I've added two cokes to your order. What else can I get for you?"
+            },
+            {
+              "type": "user",
+              "text": "Actually make one of those a diet coke."
+            },
+            {
+              "type": "tool_call",
+              "name": "update_item",
+              "arguments": {
+                "line_id": "L1",
+                "quantity": 1
+              }
+            },
+            {
+              "type": "tool_output",
+              "name": "update_item",
+              "text": "Updated line L1: 1 x Coke (can)."
+            },
+            {
+              "type": "tool_call",
+              "name": "add_item",
+              "arguments": {
+                "size_id": "can",
+                "item_id": "dr_diet_coke",
+                "quantity": 1
+              }
+            },
+            {
+              "type": "tool_output",
+              "name": "add_item",
+              "text": "Added 1 x Diet Coke (can) as line L2."
+            },
+            {
+              "type": "reply",
+              "text": "I've changed one of them to a Diet Coke. Anything else?"
+            }
+          ],
+          "order": {
+            "id": "bc59faf5b5e64e42ae41afaaaeccf062",
+            "status": "draft",
+            "lines": [
+              {
+                "id": "L1",
+                "item_id": "dr_coke",
+                "size_id": "can",
+                "modifier_ids": [],
+                "removals": [],
+                "quantity": 1,
+                "notes": "",
+                "unit_price_cents": 299,
+                "line_total_cents": 299
+              },
+              {
+                "id": "L2",
+                "item_id": "dr_diet_coke",
+                "size_id": "can",
+                "modifier_ids": [],
+                "removals": [],
+                "quantity": 1,
+                "notes": "",
+                "unit_price_cents": 299,
+                "line_total_cents": 299
+              }
+            ],
+            "flags": [],
+            "customer_name": null,
+            "callback_number": null,
+            "next_line_number": 3,
+            "total_cents": 598
+          }
+        }
+      ]
+    }
+  ]
+}
