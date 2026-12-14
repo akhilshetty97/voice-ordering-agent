@@ -1,6 +1,6 @@
 # Only the agent is deployed: no tests, docs, web pages or local data.
 tests/
-evals/
+src/voice_ordering_agent/evals/
 docs/
 web/
 backend/

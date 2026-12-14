@@ -16,6 +16,8 @@ from typing import Any
 from dotenv import load_dotenv
 from google.genai import Client, types
 
+from voice_ordering_agent.evals.graders import Grade
+
 JUDGE_PROMPT = """
 You are checking one reply from a voice agent that takes pickup orders for a pizzeria
 over the phone. The reply is turned into speech, so the caller only hears it. They can't
@@ -37,11 +39,14 @@ The reply FAILS if any of these is true:
    quantity, that something was added or changed, or that the order was placed) that
    the tool outputs before it don't show. Don't check prices or totals: code checks
    those.
+4. Asks again. It asks the caller for something they already said, such as a size,
+   crust, quantity, name or number they gave earlier in the conversation. Asking about
+   something they haven't said yet is fine, and so is asking them to confirm a read-back.
 
 Otherwise it PASSES. Don't fail a reply for its wording, its tone, or a choice you would
 have made differently.
 
-Go through the three rules in order, then answer with JSON only, no other text:
+Go through the four rules in order, then answer with JSON only, no other text:
 {"reason": "<one sentence: the rule it broke and how, or none>", "passed": <true or false>}
 """
 
@@ -71,6 +76,26 @@ async def judge_reply(client: Client, entry: dict[str, Any]) -> dict[str, Any]:
         return {"passed": bool(verdict["passed"]), "reason": verdict["reason"]}
     except (json.JSONDecodeError, KeyError, TypeError):
         return {"passed": None, "reason": f"not valid JSON: {response.text!r}"}
+
+
+async def grade_replies(client: Client, events: list[dict[str, Any]]) -> Grade:
+    """Judge every reply in one run. Fails on the first reply the judge fails, or that it
+    couldn't judge. Each reply is shown with the conversation before it, in the same
+    format as the labelled replies the judge was checked against."""
+    entries = []
+    history = []
+    for event in events:
+        if event["type"] == "reply":
+            entries.append({"conversation": list(history), "reply": event["text"]})
+        history.append(describe_event(event))
+
+    verdicts = await asyncio.gather(*(judge_reply(client, entry) for entry in entries))
+    for number, verdict in enumerate(verdicts, start=1):
+        if verdict["passed"] is None:
+            return Grade("voice_fit", False, f"reply {number}: judge error, {verdict['reason']}")
+        if not verdict["passed"]:
+            return Grade("voice_fit", False, f"reply {number}: {verdict['reason']}")
+    return Grade("voice_fit", True)
 
 
 async def main() -> None:
@@ -123,6 +148,17 @@ async def main() -> None:
         print(f"    reply: {entry['reply']!r}")
         print(f"    label: {pass_or_fail(entry['passed'])}  {entry['reason']}")
         print(f"    judge: {pass_or_fail(entry['judge']['passed'])}  {entry['judge']['reason']}")
+
+
+def describe_event(event: dict[str, Any]) -> str:
+    """One event as a line of the conversation the judge reads."""
+    if event["type"] == "user":
+        return "caller: " + event["text"]
+    if event["type"] == "tool_call":
+        return f"tool call: {event['name']}({json.dumps(event['arguments'])})"
+    if event["type"] == "tool_output":
+        return f"tool output ({event['name']}): {event['text']}"
+    return "agent: " + event["text"]
 
 
 def caught(entries: list[dict[str, Any]]) -> str:
