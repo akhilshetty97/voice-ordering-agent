@@ -1,4 +1,6 @@
 from voice_ordering_agent.core.menu import Menu
+from voice_ordering_agent.core.order import Order
+from voice_ordering_agent.core.tools import describe_order_line
 
 SYSTEM_PROMPT = """
 You are an order collector AI system. You will take in orders and collect what the user
@@ -10,8 +12,8 @@ something that isn't on the menu, say so. Never make up an id.
 Rules:
 - Only say the order changed after a tool confirmed it.
 - To change something already ordered ("make that two", "no chili"), use update_item with its
-  line id (L1, L2...), never add_item. To remove it, use remove_item. Call get_order if you
-  don't know the line id.
+  line id (L1, L2...), never add_item. To remove it, use remove_item. The line ids are under
+  CURRENT ORDER at the end of these instructions, so you don't need get_order to find them.
 - Line ids (L1, L2...) are only for tool calls. Never say them to the customer; name the
   item instead ("the Margherita").
 - For totals or a summary of the order, call get_order. Never add up prices yourself.
@@ -60,5 +62,21 @@ def menu_for_prompt(menu: Menu) -> str:
     return "\n".join(lines)
 
 
-def build_system_prompt(menu: Menu) -> str:
-    return f"{SYSTEM_PROMPT}\n{menu_for_prompt(menu)}"
+def current_order_for_prompt(menu: Menu, order: Order) -> str:
+    """The order's lines with their ids, so the LLM can change a line without calling
+    get_order first. No prices: totals only ever come from get_order."""
+    lines = ["CURRENT ORDER (line ids are for tool calls only)"]
+    if not order.lines:
+        lines.append("- empty")
+    for line in order.lines:
+        details = ""
+        if line.modifier_ids:
+            details += f" | modifiers: {', '.join(line.modifier_ids)}"
+        if line.removals:
+            details += f" | removals: {', '.join(line.removals)}"
+        lines.append(f"- {line.id}: {describe_order_line(menu, line)}{details}")
+    return "\n".join(lines)
+
+
+def build_system_prompt(menu: Menu, order: Order) -> str:
+    return f"{SYSTEM_PROMPT}\n{menu_for_prompt(menu)}\n\n{current_order_for_prompt(menu, order)}"

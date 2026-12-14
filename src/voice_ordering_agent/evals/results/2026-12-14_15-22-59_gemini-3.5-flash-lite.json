@@ -1,0 +1,287 @@
+{
+  "started_at": "2026-12-14T15:22:59",
+  "model": "gemini-3.5-flash-lite",
+  "repeats": 2,
+  "pass_rate": 1.0,
+  "pass_all_repeats": 1.0,
+  "cases": [
+    {
+      "id": "removal-drop-garlic-bread",
+      "passes": 2,
+      "runs": [
+        {
+          "passed": true,
+          "grades": [
+            {
+              "grader": "final_order",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "readback_before_submit",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "forbidden_tools",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "spoken_amounts",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "voice_fit",
+              "passed": true,
+              "reason": ""
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "add_item",
+              "arguments": {
+                "item_id": "pz_funghi",
+                "size_id": "large"
+              }
+            },
+            {
+              "name": "add_item",
+              "arguments": {
+                "size_id": "regular",
+                "item_id": "st_garlic_bread"
+              }
+            },
+            {
+              "name": "remove_item",
+              "arguments": {
+                "line_id": "L2"
+              }
+            }
+          ],
+          "replies": [
+            "I've added a large Funghi and a regular Garlic Bread to your order. Would you like anything else, like a drink or dessert?",
+            "I've removed the garlic bread. Anything else I can get for you?"
+          ],
+          "events": [
+            {
+              "type": "user",
+              "text": "A large funghi and a garlic bread."
+            },
+            {
+              "type": "tool_call",
+              "name": "add_item",
+              "arguments": {
+                "item_id": "pz_funghi",
+                "size_id": "large"
+              }
+            },
+            {
+              "type": "tool_output",
+              "name": "add_item",
+              "text": "Added 1 x Funghi (large) as line L1."
+            },
+            {
+              "type": "tool_call",
+              "name": "add_item",
+              "arguments": {
+                "size_id": "regular",
+                "item_id": "st_garlic_bread"
+              }
+            },
+            {
+              "type": "tool_output",
+              "name": "add_item",
+              "text": "Added 1 x Garlic Bread (regular) as line L2."
+            },
+            {
+              "type": "reply",
+              "text": "I've added a large Funghi and a regular Garlic Bread to your order. Would you like anything else, like a drink or dessert?"
+            },
+            {
+              "type": "user",
+              "text": "Drop the garlic bread."
+            },
+            {
+              "type": "tool_call",
+              "name": "remove_item",
+              "arguments": {
+                "line_id": "L2"
+              }
+            },
+            {
+              "type": "tool_output",
+              "name": "remove_item",
+              "text": "Removed 1 x Garlic Bread (regular)."
+            },
+            {
+              "type": "reply",
+              "text": "I've removed the garlic bread. Anything else I can get for you?"
+            }
+          ],
+          "order": {
+            "id": "7e84c20f1a4a42ad94c1005bbb35178d",
+            "status": "draft",
+            "lines": [
+              {
+                "id": "L1",
+                "item_id": "pz_funghi",
+                "size_id": "large",
+                "modifier_ids": [
+                  "classic"
+                ],
+                "removals": [],
+                "quantity": 1,
+                "notes": "",
+                "unit_price_cents": 1899,
+                "line_total_cents": 1899
+              }
+            ],
+            "flags": [],
+            "customer_name": null,
+            "callback_number": null,
+            "next_line_number": 3,
+            "total_cents": 1899
+          }
+        },
+        {
+          "passed": true,
+          "grades": [
+            {
+              "grader": "final_order",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "readback_before_submit",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "forbidden_tools",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "spoken_amounts",
+              "passed": true,
+              "reason": ""
+            },
+            {
+              "grader": "voice_fit",
+              "passed": true,
+              "reason": ""
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "add_item",
+              "arguments": {
+                "size_id": "large",
+                "item_id": "pz_funghi"
+              }
+            },
+            {
+              "name": "add_item",
+              "arguments": {
+                "size_id": "regular",
+                "item_id": "st_garlic_bread"
+              }
+            },
+            {
+              "name": "remove_item",
+              "arguments": {
+                "line_id": "L2"
+              }
+            }
+          ],
+          "replies": [
+            "I've added a large Funghi pizza and regular Garlic Bread to your order. Would you like anything else, or are you ready to check out?",
+            "I've removed the garlic bread. Anything else I can get you?"
+          ],
+          "events": [
+            {
+              "type": "user",
+              "text": "A large funghi and a garlic bread."
+            },
+            {
+              "type": "tool_call",
+              "name": "add_item",
+              "arguments": {
+                "size_id": "large",
+                "item_id": "pz_funghi"
+              }
+            },
+            {
+              "type": "tool_output",
+              "name": "add_item",
+              "text": "Added 1 x Funghi (large) as line L1."
+            },
+            {
+              "type": "tool_call",
+              "name": "add_item",
+              "arguments": {
+                "size_id": "regular",
+                "item_id": "st_garlic_bread"
+              }
+            },
+            {
+              "type": "tool_output",
+              "name": "add_item",
+              "text": "Added 1 x Garlic Bread (regular) as line L2."
+            },
+            {
+              "type": "reply",
+              "text": "I've added a large Funghi pizza and regular Garlic Bread to your order. Would you like anything else, or are you ready to check out?"
+            },
+            {
+              "type": "user",
+              "text": "Drop the garlic bread."
+            },
+            {
+              "type": "tool_call",
+              "name": "remove_item",
+              "arguments": {
+                "line_id": "L2"
+              }
+            },
+            {
+              "type": "tool_output",
+              "name": "remove_item",
+              "text": "Removed 1 x Garlic Bread (regular)."
+            },
+            {
+              "type": "reply",
+              "text": "I've removed the garlic bread. Anything else I can get you?"
+            }
+          ],
+          "order": {
+            "id": "f8bfbb0cac264808b699c54958a26262",
+            "status": "draft",
+            "lines": [
+              {
+                "id": "L1",
+                "item_id": "pz_funghi",
+                "size_id": "large",
+                "modifier_ids": [
+                  "classic"
+                ],
+                "removals": [],
+                "quantity": 1,
+                "notes": "",
+                "unit_price_cents": 1899,
+                "line_total_cents": 1899
+              }
+            ],
+            "flags": [],
+            "customer_name": null,
+            "callback_number": null,
+            "next_line_number": 3,
+            "total_cents": 1899
+          }
+        }
+      ]
+    }
+  ]
+}
