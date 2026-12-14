@@ -39,6 +39,25 @@ function useWakingUp(waiting: boolean): boolean {
 
 const PASSCODE_KEY = 'forno-lupo-passcode';
 
+/** Browser errors from asking for the microphone, in words the caller can act on. */
+function startErrorMessage(error: unknown): string {
+  if (!(error instanceof Error)) return "Couldn't start the call.";
+  if (error.name === 'NotAllowedError') {
+    return (
+      'Your browser blocked the microphone. Allow microphone access for this site and try ' +
+      'again. If you opened this link inside an app like LinkedIn, open it in Safari or ' +
+      'Chrome instead.'
+    );
+  }
+  if (error.name === 'NotFoundError') {
+    return 'No microphone was found. Connect one and try again.';
+  }
+  if (error.name === 'NotReadableError') {
+    return 'Your microphone is being used by another app. Close it and try again.';
+  }
+  return error.message;
+}
+
 function BeforeCall({
   lastOrder,
   passcodeRef,
@@ -66,7 +85,10 @@ function BeforeCall({
       await session.start();
       sessionStorage.setItem(PASSCODE_KEY, passcode.trim());
     } catch (startError) {
-      setError(startError instanceof Error ? startError.message : "Couldn't start the call.");
+      // The room may already be connected (the token and the microphone are requested
+      // together), so leave it: otherwise the agent joins and waits for a silent caller.
+      session.end();
+      setError(startErrorMessage(startError));
     } finally {
       setStarting(false);
     }
